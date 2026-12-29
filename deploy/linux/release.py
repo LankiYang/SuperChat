@@ -8,14 +8,15 @@ import shutil
 import tarfile
 from pathlib import Path
 
-MANIFEST = "0e07fe8c9bbb79d79c68c660593e41919ff6726988183ffba5af8d6fb78af9d7"
-FILE_COUNT = 535
+MANIFEST = "d715432132f5ddf29c263a1637b2e9d8fe2261470c62b2ca2f99958e1ded554e"
+FILE_COUNT = 536
 REQUIRED = {
     "app/dist/main.js",
     "app/dist/libpg-query.js",
     "app/dist/libpg-query.wasm",
     "app/dist/libpg-query.LICENSE",
     "app/migrations/meta/_journal.json",
+    "app/migrations/0558_superchat_document_access.sql",
     "web/index.html",
     "web/app.js",
     "web/app.css",

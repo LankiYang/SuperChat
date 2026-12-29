@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only external checks for a SuperChat 0.4.2 HTTPS endpoint."""
+"""Read-only external checks for a SuperChat 0.5.0 HTTPS endpoint."""
 
 import argparse
 import hashlib
@@ -11,8 +11,8 @@ from urllib.parse import urlsplit
 
 WEB_SHA256 = {
     "/": "fe3bfbe4b03f340a1f2ae9c8c8ff9cf86a8f92ec8078987e3695edf94b7c667a",
-    "/app.js": "4316441764e0f45784c276100a199eaa7f19d999551db01a558d965e3952108b",
-    "/app.css": "f9ef2cf16c40c033fdba8a45cb6691cbb6722afb423079f3604670f4407714eb",
+    "/app.js": "69dd8fd3d842bb9e13690726d236b88b4f0d47c1d9fc1f1398bdf438d11dcd70",
+    "/app.css": "14573ba64707ae769eb7e9153ae266a5199dcf8848c6ab60308487118e0515fe",
     "/leaf.svg": "8ecf4c76d6a4b43a868f0910c1f5acb38110299d913b8fb7d7cda2f66d90e436",
 }
 
@@ -43,6 +43,10 @@ def verify(origin, cafile=None):
                 raise ValueError(f"{path} returned {response.status}, expected {expected}")
             if expected != 200:
                 return None
+            if path.endswith("/agent.md"):
+                if response.getheader("Content-Type", "").split(";")[0] != "text/markdown":
+                    raise ValueError("Missing Markdown API guide")
+                return response.read(32768).decode("utf-8")
             if path in WEB_SHA256:
                 digest = hashlib.sha256()
                 while chunk := response.read(65536):
@@ -62,12 +66,18 @@ def verify(origin, cafile=None):
     get("/ready")
     for path, expected in WEB_SHA256.items():
         if get(path) != expected:
-            raise ValueError(f"{path} does not match SuperChat 0.4.2")
-    for path in ("/api/state", "/api/source"):
+            raise ValueError(f"{path} does not match SuperChat 0.5.0")
+    document_id = "00000000-0000-4000-8000-000000000000"
+    endpoint = "/api/v1/documents/" + document_id
+    guide = get("/d/" + document_id + "/agent.md")
+    if base + endpoint not in guide or "SUPERCHAT_API_KEY" not in guide:
+        raise ValueError("Invalid document API address or guide")
+    get("/s/invalid", 404)
+    for path in ("/api/state", "/api/source", "/api/account/document-keys", endpoint):
         get(path, 401)
     get("/live", 401, base)
     get("/ready", 403, "https://untrusted.invalid")
-    print("PASS HTTPS, database readiness, 0.4.2 assets, anonymous access and origin checks")
+    print("PASS HTTPS, database readiness, 0.5.0 assets, document guide, anonymous access and origin checks")
 
 
 if __name__ == "__main__":

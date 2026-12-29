@@ -4,7 +4,11 @@ map $http_upgrade $superchat_connection {
     '' close;
 }
 
+# Keep document share codes and credentials out of access logs.
+log_format superchat_minimal '$remote_addr [$time_local] "$request_method" $status $body_bytes_sent $request_time';
+
 server {
+    access_log /var/log/nginx/superchat.access.log superchat_minimal;
     listen 443 ssl;
     server_name chat.example.com;
     ssl_certificate     /etc/letsencrypt/live/chat.example.com/fullchain.pem;
