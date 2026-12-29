@@ -1,31 +1,31 @@
-# 超信 Linux 部署 · v0.4.1-r2
+# 超信 Linux 部署 · v0.4.2
 
-适合有 systemd 的 Ubuntu 24.04 x86_64 服务器。已经在 Linux、Bun 1.4.4、PostgreSQL 16 和 Nginx 上实测。一个部署对应一家企业，只运行一个超信应用进程。先在空环境试装，给团队准备独立域名和可信 HTTPS。
+适合有 systemd 的 Ubuntu 24.04 x86_64 服务器。此版沿用 v0.4.1-r2 在 Linux 验证的服务端、迁移和连接器。新版网页和发布包已在本机通过 Bun 1.4.4、PostgreSQL 16、Caddy 和 HTTPS 多账号验收。一个部署对应一家企业，只运行一个超信应用进程。先在空环境试装，给团队准备独立域名和可信 HTTPS。
 
 **已有超信实例请跳到文末的升级与恢复。** 以下首次安装命令会建立全新空组织，不要在已有数据目录或数据库上执行。不需要把任何生产凭据交给 GitHub。
 
 ## 1. 领取文件
 
-从 [v0.4.1-r2](https://github.com/LankiYang/SuperChat/releases/tag/v0.4.1-r2) 下载以下两个附件，放在同一个私有目录。可由有仓库读取权限的人通过安全渠道交付。服务器不需要登录 GitHub。
+从 [v0.4.2](https://github.com/LankiYang/SuperChat/releases/tag/v0.4.2) 下载以下两个附件，放在同一个私有目录。仓库已公开，服务器不需要登录 GitHub。
 
-- `SuperChat-0.4.1-r2.tar.gz` 是应用包，包含网页、服务端、513 项数据库迁移、连接器、许可证和对应源码。源码下载由应用鉴权保护。
-- `SuperChat-deploy-0.4.1-r2.zip` 是本手册、校验清单及 `linux/` 下的工具。已有本版 Git 仓库也可直接进入 `deploy/`，仅下载应用包。GitHub 自动生成的 Source code 压缩包不含编译后的应用。
+- `SuperChat-0.4.2.tar.gz` 是应用包，包含网页、服务端、513 项数据库迁移、连接器、许可证和对应源码。应用内源码下载需要登录。
+- `SuperChat-deploy-0.4.2.zip` 是本手册、校验清单及 `linux/` 下的工具。已有本版 Git 仓库也可直接进入 `deploy/`，仅下载应用包。GitHub 自动生成的 Source code 压缩包不含编译后的应用。
 
-在有权限的工作电脑上可选用以下命令下载。不要在共享服务器存放个人 GitHub 令牌。
+也可以在工作电脑上使用 GitHub CLI 下载。不要在共享服务器存放个人 GitHub 令牌。
 
 ```bash
-gh release download v0.4.1-r2 --repo LankiYang/SuperChat --pattern 'SuperChat-*' --dir superchat-delivery
+gh release download v0.4.2 --repo LankiYang/SuperChat --pattern 'SuperChat-*' --dir superchat-delivery
 ```
 
 以下是**全新服务器**上的命令，使用 Bash 和管理员权限。在交付目录解压工具包、验证应用包，并从可信的 [仓库清单](SHA256SUMS) 独立核对摘要。Git 检出已有工具时跳过解压。
 
 ```bash
-unzip -n SuperChat-deploy-0.4.1-r2.zip
+unzip -n SuperChat-deploy-0.4.2.zip
 sha256sum -c SHA256SUMS
-python3 linux/release.py SuperChat-0.4.1-r2.tar.gz
+python3 linux/release.py SuperChat-0.4.2.tar.gz
 ```
 
-校验应报告 534 个文件。应用包固定 SHA256 为 `0e91f07ca2efea0741f8c6b2a67f3e09291e3e7c17b8326dd763357e0c03f70b`。校验失败请停止。不要用旧版 0.4.1 替代 r2。
+校验应报告 535 个文件。应用包固定 SHA256 为 `0058fae3d1f3d270abbce6f443c8fdaf7ceb03972f35827984b406eeb5194078`。校验失败请停止，核对安装包和工具包的版本。
 
 ## 2. 准备运行环境
 
@@ -63,8 +63,8 @@ CREATE EXTENSION pg_trgm;
 
 ```bash
 umask 022
-python3 linux/release.py SuperChat-0.4.1-r2.tar.gz --extract /opt/superchat/0.4.1-r2
-ln -sT /opt/superchat/0.4.1-r2 /opt/superchat/current
+python3 linux/release.py SuperChat-0.4.2.tar.gz --extract /opt/superchat/0.4.2
+ln -sT /opt/superchat/0.4.2 /opt/superchat/current
 (cd /opt/superchat/current && sha256sum --quiet -c SHA256SUMS)
 python3 linux/new_env.py --domain chat.example.com --pg-port 5432
 ```
@@ -115,6 +115,15 @@ python3 linux/verify_https.py https://chat.example.com
 
 接着在两台设备上使用独立账号核对真实登录和 WebSocket。管理员在「员工管理」创建员工，测试私聊未读、群聊同步、断线补发、文档定位评论、撤权和停用。企业模型默认未配置。确认数据外发范围和用量权限后，在「助手」接入企业模型，先用虚构材料验证。个人助手需由员工自行配对。
 
+### 首次登录与员工账号
+
+1. 初始化时指定的 `--login` 是首个管理员账号，示例为 `admin`。临时密码随机生成，没有固定密码。在服务器的私密终端运行 `sudo cat /var/lib/superchat/首次登录.txt`。自定义了 `--data` 时请使用那个目录。不要分享密码文件或截图。
+2. 打开已配置 HTTPS 的超信入口，输入账号和临时密码，按页面提示改密。确认新密码可以登录后，清理所有临时密码副本。
+3. 电脑端点左下角头像，手机端点「我的」，打开「员工管理」→「添加员工」。填写姓名、账号、可选的岗位和临时密码，点「创建账号」。仅管理员有这个入口。
+4. 账号长 2 到 40 个字符，以小写英文字母开头，可包含小写字母、数字、点、下划线和连字符。请为每个人单独生成 12 到 120 位的临时密码，私下交给本人。员工首次登录必须改密。
+
+找不到初始密码文件时，请先向部署人核实数据目录和管理员是否已经改密。按手册安装的服务可通过 `systemctl cat superchat.service` 在本机查看 `ExecStart` 中的 `--data` 路径。不要把配置文件发到群里。已初始化的实例不要重跑 `--init-only` 或删除数据库。若页面没有「员工账号」和「登录超信」，核对是否启动了源码自带的上游应用。
+
 ## 6. 升级与恢复
 
 - 先暂停写入，备份数据库、当前发布目录、运行配置和反代配置。将主密钥与数据库备份分开加密，异机保管。以下命令以应用角色交互认证，备份文件保存在私有目录。
@@ -134,7 +143,7 @@ pg_restore -h 127.0.0.1 -p 5432 -U superchat -d superchat_recovery \
 
 ## 从 Git 重建
 
-需要完整的 Git 检出，使用干净的提交和 Bun 1.4.4，在仓库根目录执行。源文件归档会排除工作区外部的本机状态。修改版请自行校验并更新发布清单，不能直接套用 r2 固定的校验值。
+需要完整的 Git 检出，使用干净的提交和 Bun 1.4.4，在仓库根目录执行。源文件归档会排除工作区外部的本机状态。修改版请自行校验并更新发布清单及 HTTPS 检查工具里的网页摘要。
 
 ```bash
 cd app

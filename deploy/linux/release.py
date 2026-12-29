@@ -8,8 +8,8 @@ import shutil
 import tarfile
 from pathlib import Path
 
-MANIFEST = "ce57c4c5d5ca6b8cb729c7322ab47cce560fb0ee52187486704647b78e341095"
-FILE_COUNT = 534
+MANIFEST = "0e07fe8c9bbb79d79c68c660593e41919ff6726988183ffba5af8d6fb78af9d7"
+FILE_COUNT = 535
 REQUIRED = {
     "app/dist/main.js",
     "app/dist/libpg-query.js",
@@ -19,6 +19,7 @@ REQUIRED = {
     "web/index.html",
     "web/app.js",
     "web/app.css",
+    "web/leaf.svg",
     "web/superchat.svg",
     "SuperChat-source.zip",
     "superchat-agent.mjs",
