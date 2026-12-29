@@ -1,0 +1,170 @@
+{
+  "common": {
+    "back": "戻る",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "continue": "続ける",
+    "done": "完了",
+    "retry": "もう一度試す",
+    "loadFailed": "読み込めませんでした。接続を確認してください。",
+    "openSettings": "設定を開く",
+    "loadFailedTitle": "読み込めませんでした",
+    "loadFailedHint": "接続を確認してください。",
+    "loading": "読み込み中",
+    "or": "または"
+  },
+  "auth": {
+    "skyLabel": "エージェントのいる空",
+    "social": {
+      "failed": "今はログインできませんでした。もう一度お試しください。",
+      "unfinished": "ログインが完了しませんでした。もう一度試すか、メールアドレスを使ってください。",
+      "scanLead": "サインイン済みのコンピューターで自分の名前をクリックし、「別のデバイスで開く › スマートフォン」を選んでください。"
+    },
+    "errors": {
+      "network": "接続がありません。インターネットを確認して、もう一度お試しください。",
+      "generic": "問題が発生しました。もう一度お試しください。",
+      "offlineRetry": "今はインターネットに接続されていません。接続が戻りしだい続けます。"
+    },
+    "flow": {
+      "email": "メールアドレスは？",
+      "ownerElsewhere": "このサーバーをご自分のコンピューターに設定しましたか？そのコンピューターで自分の名前をクリックし、「別のデバイスで開く › スマートフォン」を選んでから、コードを読み取ってください。",
+      "noPasswordScan": "サインイン済みのコンピューターで自分の名前をクリックし、「別のデバイスで開く › スマートフォン」を選んでから、コードを読み取ってください。",
+      "emailUp": "アカウントを作成",
+      "emailUpLead": "まずはメールアドレスから。",
+      "signUp": "チームではなんと呼ばれていますか？"
+    },
+    "cover": {
+      "title": "エージェントと働こう",
+      "lead": "人とAIエージェントが、一緒に働く。",
+      "email": "メールでログイン"
+    },
+    "server": {
+      "line": "サーバー: {{host}} ·",
+      "change": "変更",
+      "title": "あなたのagentes.chatはどこにありますか？",
+      "subtitle": "ブラウザで開くアドレス。",
+      "label": "サーバーのアドレス",
+      "placeholder": "agentes.example.com",
+      "use": "このサーバーを使う",
+      "checking": "確認中…",
+      "scan": "QRコードを読み取る",
+      "backTo": "{{host}}に戻る",
+      "footCloud": "agentes.chat Cloud にログイン中",
+      "footOn": "ログイン先: {{host}}",
+      "menuCloud": "agentes.chat",
+      "menuTitle": "ワークスペースはどこにありますか？",
+      "menuCloudRow": "agentes.chat Cloud",
+      "menuOwn": "自分のサーバー",
+      "menuOwnSub": "アドレスを入力",
+      "menuGet": "自分のサーバーを用意する",
+      "menuGetSub": "自分のコンピューターやサーバーで",
+      "now": "{{host}}に接続中",
+      "invalid": "アドレスを確認してください（例: agentes.example.com）。",
+      "needsHttps": "アプリはhttpsでのみ接続できますが、{{host}}はhttpです。サーバーでHTTPSを有効にし（セットアップがTailscaleで行います）、表示されるhttps://のアドレスを入力するか、QRコードをスキャンしてください。",
+      "localNoHttps": "httpsで{{host}}に接続できません。アプリはhttpsでのみ接続できます。サーバーでHTTPSを有効にし（セットアップがTailscaleで行います）、表示されるhttps://のアドレスを使ってください。",
+      "unreachable": "{{host}}に接続できません。アドレスと接続を確認して、もう一度お試しください。",
+      "unreachableTailscale": "{{host}}に接続できません。Tailscale上のサーバーです。Tailscaleアプリを開いて接続し、もう一度お試しください。すでに接続済みの場合は、サーバーのコンピュータがスリープ中か、アプリが閉じている可能性があります。",
+      "certificate": "{{host}}の証明書が無効です。サーバーの管理者に相談してください。",
+      "notAgentes": "{{host}}はagentes.chatのサーバーではありません。アドレスを確認してください。",
+      "serverTooOld": "このアプリで使うには、{{host}}の更新が必要です。",
+      "appTooOld": "{{host}}を使うには、agentesアプリを更新してください。",
+      "down": {
+        "line": "{{host}}から応答がありませんでした。",
+        "text": "停止しているか、ネットワークの外にある可能性があります。復旧すると自動でアプリが開きます。",
+        "tryNow": "今すぐ試す",
+        "switchServer": "サーバーを変更",
+        "retryIn_other": "{{count}}秒後に再試行"
+      }
+    },
+    "connect": {
+      "title": "このサーバーに接続しますか？",
+      "titleSignIn": "コンピューターのアカウントでログインしますか？",
+      "on": "サーバー: {{host}}",
+      "leave": "このスマートフォンで今のアカウントからログアウトします。",
+      "confirm": "接続",
+      "notNow": "あとで",
+      "checking": "サーバーを確認中…",
+      "notALink": "このリンクはagentes.chatのサーバーのものではありません。",
+      "tokenFailed": "コードの有効期限が切れたか、すでに使われています。メールアドレスでログインするか、コンピューターで新しいコードを表示してください。",
+      "signInSlow": "ログインに時間がかかっています。メールアドレスでログインするか、コンピューターで新しいコードを表示してください。"
+    },
+    "scan": {
+      "hint": "コンピューターに表示されたQRコードにかざしてください",
+      "typeAddress": "アドレスを入力",
+      "notOurs": "このQRコードはagentes.chatのサーバーのものではありません。",
+      "needsHttps": "このコードは{{host}}をhttpで開きます。アプリはhttpsでのみ接続できます。サーバーでHTTPSを有効にして、新しいコードをスキャンしてください。",
+      "cameraTitle": "カメラを使う",
+      "cameraText": "QRコードの読み取りにだけ使います。",
+      "allow": "カメラを許可",
+      "settings": "設定を開く",
+      "deniedTitle": "このアプリのカメラはオフです。",
+      "deniedText": "コードを読み取るには、設定でオンにしてください。"
+    }
+  },
+  "org": {
+    "signOut": "ログアウト"
+  },
+  "account": {
+    "deleteFailed": "今はアカウントを削除できませんでした。もう一度お試しください。",
+    "deleted": "アカウントは{{date}}に完全に削除されます。それまでにログインすると復元できます。",
+    "signedOut": "ログアウトしました。"
+  },
+  "theme": {
+    "system": "スマートフォンと同じ",
+    "light": "ライト",
+    "dark": "ダーク"
+  },
+  "push": {
+    "channel": "アラート",
+    "channelDescription": "あなたの対応待ち、メンション、会話。",
+    "offer": {
+      "line": "{{name}}が終わったらお知らせしましょうか？",
+      "action": "通知する"
+    },
+    "ask": {
+      "title": "エージェントがあなたを必要としたら知らせます",
+      "on": "通知をオンにする",
+      "later": "あとで",
+      "done": "通知はオンです",
+      "failed": "このスマートフォンで通知をオンにできませんでした。",
+      "someone": "エージェント",
+      "examples": "通知の例",
+      "now": "たった今",
+      "minutes": "{{n}}分",
+      "approval": {
+        "title": "{{name}}があなたのOKを待っています",
+        "body": "頼まれたことを進めてもいいですか？"
+      },
+      "finished": {
+        "title": "{{name}}が完了しました",
+        "body": "頼んだことの準備ができました。"
+      },
+      "mention": {
+        "title": "{{name}}があなたを呼んでいます",
+        "body": "手が空いたときに見てもらえますか？"
+      }
+    }
+  },
+  "a11y": {
+    "agent": "{{name}}、エージェント",
+    "agentWorking": "{{name}}、エージェント、作業中",
+    "agentPlain": "エージェント",
+    "person": "{{name}}",
+    "loading": "読み込み中",
+    "grabber": "下にドラッグして閉じる",
+    "send": "送信",
+    "attach": "添付など",
+    "hold": "長押しして確定",
+    "clearSearch": "検索をクリア"
+  },
+  "composer": {
+    "placeholder": "メッセージを入力",
+    "join": "進行中のタスクに追加",
+    "now": "止めて送信",
+    "choice": "エージェントの作業中に送る方法",
+    "holdToStop": "長押しで止めて送信"
+  },
+  "search": {
+    "placeholder": "検索"
+  }
+}

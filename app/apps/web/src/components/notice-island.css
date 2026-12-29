@@ -1,0 +1,250 @@
+/* The overlay and its soft edge follow MorphRoom's height. Only the notice itself takes pointer events. */
+.ni-wrap {
+  --ni-width: 480px;
+  --ni-top: var(--ni-head, max(var(--window-top), env(safe-area-inset-top, 0px)));
+  --ni-wing: clamp(0px, (100vw - var(--ni-width)) / 2, 192px);
+  --ni-tail: calc(var(--space-8) * 2);
+  position: fixed;
+  top: var(--ni-top);
+  left: 0;
+  right: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4) 0;
+  pointer-events: none;
+  animation: ni-in var(--dur-base) var(--out);
+}
+.ni-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 calc(-1 * var(--ni-tail));
+  max-width: calc(var(--ni-width) + 2 * var(--ni-wing));
+  margin-inline: auto;
+  background:
+    radial-gradient(
+      ellipse 65% 160px at 44% 0,
+      color-mix(in srgb, var(--ni-color, transparent) 16%, transparent),
+      transparent
+    ),
+    var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  mask-image:
+    linear-gradient(to top, transparent, var(--ink) var(--ni-tail)),
+    linear-gradient(
+      to right,
+      transparent,
+      var(--ink) var(--ni-wing),
+      var(--ink) calc(100% - var(--ni-wing)),
+      transparent
+    );
+  mask-composite: intersect;
+}
+.ni-wrap--leaving {
+  animation: ni-in var(--dur-base) var(--out) reverse both;
+}
+.ni {
+  --ni-face: var(--control-h-sm);
+  width: min(100%, var(--ni-width));
+  min-width: 0;
+  pointer-events: auto;
+  color: var(--ink);
+}
+.ni--open {
+  --ni-face: var(--control-h-md);
+}
+.ni-wrap--leaving .ni {
+  pointer-events: none;
+}
+@keyframes ni-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-3)));
+  }
+}
+
+/* A single line, including for long titles. The full words stay in the description and in the expanded view. */
+.ni__bar,
+.ni__pill {
+  display: flex;
+  align-items: center;
+}
+.ni__pill {
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--control-r-md);
+}
+.ni__see {
+  flex: none;
+}
+html:not([data-pointer]) .ni__pill:focus-visible,
+html:not([data-pointer]) .ni:has(section:focus-visible) {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+.ni section:focus {
+  outline: none;
+}
+.ni .ni__face {
+  width: var(--ni-face);
+  height: var(--ni-face);
+  flex: none;
+}
+.ni .ni__sys {
+  display: grid;
+  place-items: center;
+  color: var(--ink2);
+  background: var(--tray, var(--sunken));
+  border-radius: 30%;
+}
+/* Let the sender and message share one ellipsis. On narrow screens the sender gets the available line first. */
+.ni__summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+  font-size: var(--text-md);
+  line-height: 20px;
+  color: var(--ink2);
+}
+.ni__line::before {
+  content: "·";
+  margin-inline: var(--space-1);
+  color: var(--muted);
+}
+.ni__head,
+.ni__title {
+  color: var(--muted);
+  font-size: var(--text-base);
+}
+.ni__head b,
+.ni__title b {
+  font-size: var(--text-lg);
+}
+.ni__title:has(.ni__channel) {
+  display: block;
+  padding-block-start: 0;
+}
+.ni__channel {
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+.ni__head b,
+.ni__title b,
+.ni__head:not(:has(b)),
+.ni__title:not(:has(b)) {
+  color: var(--ink);
+  font-weight: 650;
+}
+.ni__count {
+  flex: none;
+}
+
+.ni__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(70dvh, calc(100dvh - var(--ni-top) - var(--control-h-lg) - var(--space-6)));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ni__item {
+  --name-face: var(--ni-face);
+  padding: var(--space-4) var(--space-2);
+  row-gap: var(--space-3);
+  animation: ni-in var(--dur-base) var(--out);
+  overflow-wrap: anywhere;
+}
+.ni__text {
+  color: var(--ink);
+  font-size: var(--text-lg);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+/* Messages have a destination for the rest. A question must be readable here before a choice is made. */
+.ni__text--preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ni__item .rq__choices {
+  margin: 0;
+  gap: 0;
+}
+.ni__item .rq__choice {
+  background: transparent;
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  font-size: var(--text-base);
+}
+.ni__item .rq__choice:is(:hover, :focus-visible):enabled {
+  background: var(--plate-soft);
+}
+.ni__item .rq__choice:not(.rq__choice--other) .rq__key {
+  background: var(--plate);
+  box-shadow: none;
+  color: var(--ink2);
+}
+.ni__item .rq__choice:is(:hover, :focus-visible):enabled:not(.rq__choice--other) .rq__key {
+  background: var(--ni-accent, var(--ink));
+  color: var(--ni-on-accent, var(--bg));
+}
+.ni__acts {
+  margin-top: var(--space-1);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: var(--space-2);
+}
+.ni__reply {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+.ni__done,
+.ni__readonly,
+.ni__failed {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.ni__done {
+  display: flex;
+  align-items: center;
+  gap: var(--icon-gap-sm);
+  color: var(--ok);
+  font-weight: 600;
+}
+.ni__failed {
+  color: var(--danger);
+}
+.ni__readonly {
+  color: var(--muted);
+}
+.ni__foot {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2);
+}
+.ni__all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ni-wrap,
+  .ni-wrap--leaving,
+  .ni__item {
+    animation: none;
+  }
+}

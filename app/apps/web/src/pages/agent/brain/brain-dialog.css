@@ -1,0 +1,260 @@
+/*
+ * The agent's "Quem pensa" (ADR 0032 §5, addendum 2026-11-10), over the dialog Connect uses from a conversation
+ * (`.arrival-chat`, arrival.css): the sky, the title, one thing in the middle and the same footer. What is its own here:
+ * the account's limits under its row, a line per setting, the screens sliding in and the height gliding between them.
+ */
+
+/* ---------- the screens ---------- */
+/* The title, the middle and the footer glide as one box: its height eases from one screen to the next (useGlide). */
+.bd-glide {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.bd-screen {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.bd-screen:focus {
+  outline: none;
+}
+/* With the footer under it, the middle stops at its own focus room, as the body before a footer does: the screen's
+   last part, it isn't the dialog's, so it doesn't take the dialog's inset at its foot. */
+.bd .bd-glide > .bd-screen:not(:last-child) > .ac-dialog__body.ac-dialog__body {
+  padding-bottom: 4px;
+}
+/* On touch a small button's target grows past its plate (the kit's): a sign-in's buttons at the middle's end keep that
+   room, or the middle would scroll by a sliver. */
+@media (pointer: coarse) {
+  .bd .bd-glide > .bd-screen:not(:last-child) > .ac-dialog__body.ac-dialog__body {
+    padding-bottom: calc((var(--touch-target) - var(--control-h-sm)) / 2);
+  }
+}
+/* With none (a sign-in whose actions aren't there yet), it keeps the dialog's edge at its foot. */
+.bd .bd-glide > .bd-screen:last-child > .ac-dialog__body.ac-dialog__body,
+.bd .bd-glide:has(> .arrival-chat__acts:empty) > .bd-screen > .ac-dialog__body.ac-dialog__body {
+  padding-bottom: var(--dialog-pad);
+}
+/* While the box glides, the middle doesn't flash a scrollbar. */
+.bd-glide[style*="height"] .ac-dialog__body {
+  overflow: hidden;
+}
+/* A screen comes in from the side it is on: deeper ones from the right, back from the left. The footer only fades. */
+@media (prefers-reduced-motion: no-preference) {
+  .bd-screen {
+    animation: bd-in 280ms var(--out) both;
+  }
+  .bd-screen[data-dir="back"] {
+    animation-name: bd-back;
+  }
+  .bd .bd-foot,
+  .bd .arrival-chat__acts {
+    animation: bd-fade 220ms var(--out) both;
+  }
+}
+@keyframes bd-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes bd-back {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes bd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the account in use ---------- */
+.bd-use {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Under the account in use: it goes on with the next account of the order at a limit (ADR 0041 §6). */
+.bd-moves {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--muted);
+}
+/* Whom a switch is for, then the account it goes to: the body's own gap between them, no margin of the cards' own. */
+.bd .arrival-for {
+  margin-bottom: 0;
+}
+/* The one in use is only shown: its row doesn't take a click. */
+.arrival-have__row[data-still] {
+  cursor: default;
+}
+/* Picking another row: its ring comes on softly (at once under reduced motion, like every change here). */
+@media (prefers-reduced-motion: no-preference) {
+  .bd .arrival-have__row {
+    transition: box-shadow 140ms var(--out);
+  }
+}
+
+/* ---------- a line per setting ---------- */
+/* Its name at the start, its value at the end before the way in (a settings list's row); the chevrons share one edge. */
+.bd-lines {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 16px;
+  column-gap: 16px;
+}
+.bd-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: max-content minmax(0, 1fr) 16px;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: subgrid, with its own columns where a browser lacks it */
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: start;
+  cursor: pointer;
+}
+.bd-line--still {
+  cursor: default;
+}
+/* With no way in, the value ends where the others' chevrons do. */
+.bd-line--still > .bd-line__v {
+  grid-column: 2 / -1;
+}
+.bd-line:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.bd-line__v {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-muted);
+}
+.bd-line__v > .ac-icon,
+.bd-line__v > .ac-brand {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.bd-line__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bd-line__chev {
+  color: var(--faint);
+  transition: transform 200ms var(--out);
+}
+.bd-line[aria-expanded="true"] > .bd-line__chev {
+  transform: rotate(180deg);
+}
+.bd-line:enabled:hover :is(.bd-line__v, .bd-line__chev) {
+  color: var(--ink);
+}
+html:not([data-pointer]) .bd-line:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 8px;
+}
+/* What a line opens under itself (`Fold`), across the dialog's columns. */
+.bd-lines > .fold {
+  grid-column: 1 / -1;
+}
+.bd-fold__in {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 14px;
+}
+.bd-fold__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-line__chev {
+    transition: none;
+  }
+}
+.bd-row {
+  grid-column: 1 / -1;
+  padding: 11px 2px;
+  border-top: 1px solid var(--line);
+}
+/* "Atende outras pessoas" reads like the switch lines around it: its words in the same size and weight, its terms
+   under them. */
+.bd-row .plan-replies {
+  font-size: var(--text-md);
+  line-height: 22px;
+}
+.bd-row .plan-replies > :first-child {
+  font-weight: 400;
+}
+
+/* ---------- one instruction ---------- */
+/* The words start at the title's edge, like everything else in the dialog; the actions end the footer. */
+.bd-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 0 10px;
+}
+.bd-step > p {
+  margin: 0;
+  max-width: 440px;
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 24px;
+  text-wrap: pretty;
+}
+.bd-step > span {
+  max-width: 440px;
+  color: var(--ink-muted);
+  font-size: var(--text-md);
+  line-height: 21px;
+  text-wrap: pretty;
+}
+
+/* ---------- choices without a mark (the models, the computers) ---------- */
+.bd .arrival-have__row.bd-pick {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Over the account line's colour (arrival.css) by specificity, never by which sheet links last. */
+.arrival-have__line.bd-pick__hint {
+  color: var(--faint);
+}
+
+/* ---------- the sky ---------- */
+/* A switch done lights the trail anew, one pixel after the other. */
+@media (prefers-reduced-motion: no-preference) {
+  .bd .team-scene__trail[data-lit] i {
+    animation: bd-lit 320ms var(--out) both;
+    animation-delay: calc(var(--n) * 60ms + 120ms);
+  }
+}
+@keyframes bd-lit {
+  from {
+    background: #ffffff40;
+    transform: scale(0.6);
+  }
+}

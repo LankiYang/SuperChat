@@ -1,0 +1,575 @@
+import { describe, expect, test } from "bun:test";
+import type { Routine, RoutineRun, RoutineScript } from "@agenteschat/client";
+import {
+  cleanFilter,
+  draftChanges,
+  draftInput,
+  draftOf,
+  draftTrigger,
+  fixFor,
+  hasFired,
+  inboxOf,
+  isAtWork,
+  isDoneOnce,
+  isEventDriven,
+  isPaused,
+  mailTrouble,
+  nextLine,
+  routineList,
+  routineTitle,
+  ruleOf,
+  runScriptIcon,
+  SCRIPT_ICON,
+  scriptChoices,
+  targetChoice,
+  targetIcon,
+  toastParts,
+  whenIcon,
+  zoneOf,
+} from "../../src/features/routines/logic";
+import {
+  defaultRule,
+  fromApiRule,
+  onceAt,
+  onceRule,
+  proposedRoutineWhen,
+  type RecurrenceRule,
+  ruleSentence,
+  runLabel,
+  toApiRule,
+} from "../../src/features/routines/rule";
+import { translator } from "./fixtures";
+
+const SP = "America/Sao_Paulo";
+const NOW = new Date("2026-10-28T15:00:00.000Z");
+const later = (ms: number) => new Date(NOW.getTime() + ms).toISOString();
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+
+const daily = {
+  type: "schedule" as const,
+  rule: { freq: "daily" as const, interval: 1, times: ["09:00"], timezone: SP, start: "2026-10-01" },
+  cron: "0 9 * * *",
+  timezone: SP,
+  description: "Every day at 09:00",
+};
+
+function routine(over: Partial<Routine> & { id: string }): Routine {
+  return {
+    name: "Resumo do dia",
+    agentId: "dev",
+    prompt: "Resuma o que aconteceu no canal.",
+    target: { type: "channel", channelId: "c1" },
+    trigger: daily,
+    active: true,
+    nextRunAt: null,
+    createdAt: "2026-10-01T12:00:00.000Z",
+    access: "read",
+    report: "when_new",
+    pausedReason: null,
+    failuresInRow: 0,
+    state: "active",
+    waitingFor: null,
+    brain: { kind: "model", machineName: null },
+    health: { ok: 0, silent: 0, failed: 0, skipped: 0, missed: 0, total: 0 },
+    canSeeDetails: true,
+    canManage: true,
+    lastRun: null,
+    recentRuns: [],
+    usage: { runs: 0, tokens: 0, costNanoUsd: 0, billedTo: "api" },
+    ...over,
+  };
+}
+
+function run(over: Partial<RoutineRun> & Pick<RoutineRun, "id" | "at" | "status">): RoutineRun {
+  return { code: null, summary: "", brain: null, link: null, finishedAt: null, ...over };
+}
+
+const once = (at: string) => ({ type: "once" as const, at, timezone: SP, description: "" });
+const event = { type: "event" as const, event: "github.pr_opened" as const };
+const email = { type: "email" as const, accountId: "m1", folder: "INBOX", filter: {} };
+const webhook = {
+  type: "webhook" as const,
+  url: "https://app.agentes.test/api/hooks/x",
+  signed: false,
+  methods: [],
+  groupBy: null,
+  trusted: false,
+};
+
+describe("what a routine is", () => {
+  test("a title: the name, or the first line of a prompt it was named with", () => {
+    expect(routineTitle({ name: "Resumo diário", prompt: "Resuma o dia" })).toBe("Resumo diário");
+    const chat = "Primeira linha curta\nsegunda linha com mais detalhes";
+    expect(routineTitle({ name: chat, prompt: chat })).toBe("Primeira linha curta");
+    const words = (n: number) => Array.from({ length: n }, () => "abcdefghi").join(" ");
+    expect(routineTitle({ name: words(7), prompt: words(7) })).toBe(`${words(6)}…`);
+    // Long names stay short on rows and are shown in full on the routine's own screen.
+    expect(routineTitle({ name: words(9), prompt: "x" })).toBe(`${words(6)}…`);
+    expect(routineTitle({ name: words(9), prompt: "x" }, "details")).toBe(words(9));
+  });
+
+  test("live, paused, a one-off that ran, at work, a mailbox in trouble", () => {
+    const fired = routine({ id: "o", trigger: once(later(-DAY)), active: false });
+    expect([hasFired(fired), isDoneOnce(fired), isPaused(fired)]).toEqual([true, true, false]);
+    // While its run works, a fired one-off is still live.
+    expect(isDoneOnce({ ...fired, state: "running" })).toBe(false);
+    expect(isPaused(routine({ id: "p", active: false }))).toBe(true);
+    const states: Routine["state"][] = ["running", "waiting_person", "waiting_computer", "failing"];
+    expect(states.map((state) => isAtWork({ state }))).toEqual([true, true, true, false]);
+    expect(mailTrouble(routine({ id: "e", trigger: { ...email, status: "needs_reconnect" } }))).toBe("needs_reconnect");
+    expect(mailTrouble(routine({ id: "e", trigger: { ...email, status: "active" } }))).toBeNull();
+    expect(mailTrouble(routine({ id: "s" }))).toBeNull();
+  });
+
+  test("icons: where it delivers and what starts it", () => {
+    expect(targetIcon({ type: "channel", channelId: "c1" })).toBe("hash");
+    expect(targetIcon({ type: "dm" })).toBe("chat");
+    expect(targetIcon({ type: "conversation", channelId: "c1", threadId: "t1" })).toBe("reply");
+    expect(targetIcon({ type: "conversation", channelId: "c1", threadId: null })).toBe("hash");
+    expect(targetIcon({ type: "artifact" })).toBe("doc");
+    expect(whenIcon(routine({ id: "a", trigger: event }))).toBe("bolt");
+    expect(whenIcon(routine({ id: "a", trigger: email }))).toBe("mail");
+    const reminder = { type: "conversation" as const, channelId: "c1", threadId: null, reminder: true };
+    expect(whenIcon(routine({ id: "a", trigger: once(later(HOUR)), target: reminder }))).toBe("bell");
+    expect(whenIcon(routine({ id: "a", trigger: once(later(HOUR)) }))).toBe("clock");
+    expect(whenIcon(routine({ id: "a" }))).toBe("clock");
+  });
+});
+
+describe("its script (ADR 0317)", () => {
+  const script = (over: Partial<RoutineScript> = {}): RoutineScript => ({
+    id: "s1",
+    status: "active",
+    summary: "Lista os erros do Sentry das últimas 24 horas",
+    agreements: 3,
+    needed: 3,
+    finished: 12,
+    escalated: 1,
+    createdAt: "2026-10-01T12:00:00.000Z",
+    promotedAt: "2026-10-04T12:00:00.000Z",
+    lastRunAt: null,
+    retired: null,
+    ...over,
+  });
+
+  test("its code for who reads the routine; the way back for who changes it, by what the script is doing", () => {
+    /** A routine whose people turned habits on (off by default). */
+    const choices = (over: Partial<Routine> = {}) => scriptChoices(routine({ id: "a", scriptsAllowed: true, ...over }));
+    expect(choices()).toBeNull();
+    expect(choices({ script: script() })).toMatchObject({ read: true, back: "undo" });
+    // While it is tested beside the agent, the way back stops the test.
+    expect(choices({ script: script({ status: "shadow", promotedAt: null }) })).toMatchObject({
+      read: true,
+      back: "stopTest",
+    });
+    // Back with the agent already: nothing to send back.
+    const retired = script({
+      status: "retired",
+      retired: { reason: "failing", at: NOW.toISOString(), byUserId: null },
+    });
+    expect(choices({ script: retired })).toMatchObject({ read: false, back: null });
+    // Who only reads the routine never sends it back; who may not read its instructions never sees the code.
+    expect(choices({ canManage: false, script: script() })).toMatchObject({ read: true, back: null });
+    expect(choices({ canSeeDetails: false, script: script({ summary: null }) })).toMatchObject({
+      read: false,
+      back: "undo",
+    });
+  });
+
+  test("Pode virar hábito, off by default: the switch where a habit fits; off, no habit and nothing to send back", () => {
+    const fits = { id: "a", scriptsAllowed: false, scriptable: true } as const;
+    const none = { script: null, read: false, back: null };
+    expect(scriptChoices(routine(fits))).toEqual({ ...none, toggle: true, allowed: false });
+    expect(scriptChoices(routine({ ...fits, scriptsAllowed: true }))).toEqual({ ...none, toggle: true, allowed: true });
+    // Turned off with a habit: none shown, nothing to send back.
+    expect(scriptChoices(routine({ ...fits, script: script() }))).toEqual({ ...none, toggle: true, allowed: false });
+    // Who only reads it sees nothing of habits off; where none fits, neither does anyone.
+    expect(scriptChoices(routine({ ...fits, canManage: false }))).toBeNull();
+    expect(scriptChoices(routine({ ...fits, scriptable: false }))).toBeNull();
+  });
+
+  test("icons: tested, doing the runs, back with the agent; a run done without AI apart from the rest", () => {
+    expect(SCRIPT_ICON).toEqual({ shadow: "code", active: "bolt", retired: "undo" });
+    expect(runScriptIcon({ mode: "active", outcome: "report" })).toBe("bolt");
+    expect(runScriptIcon({ mode: "active", outcome: "silent" })).toBe("bolt");
+    expect(runScriptIcon({ mode: "active", outcome: "silent", choices: 1 })).toBe("code");
+    expect(runScriptIcon({ mode: "active", outcome: "report", choices: 2 })).toBe("code");
+    expect(runScriptIcon({ mode: "active", outcome: "escalate" })).toBe("code");
+    expect(runScriptIcon({ mode: "shadow", outcome: "report", verdict: "agreed" })).toBe("code");
+    expect(runScriptIcon({ mode: "recheck", outcome: "error" })).toBe("code");
+  });
+});
+
+describe("the list", () => {
+  const list = [
+    routine({ id: "week", name: "Resumo da semana", nextRunAt: later(4 * DAY) }),
+    routine({ id: "tomorrow", name: "Resumo do dia", nextRunAt: later(DAY) }),
+    routine({ id: "backup", name: "Backup", active: false }),
+    routine({ id: "today", name: "Pauta", nextRunAt: later(2 * HOUR) }),
+    routine({ id: "prs", name: "Revisar PRs", trigger: event }),
+    routine({ id: "ran", name: "Lembrete", trigger: once(later(-DAY)), active: false }),
+    routine({ id: "sooner", name: "Vendas", nextRunAt: later(HOUR) }),
+    routine({ id: "mail", name: "Faturas", trigger: email }),
+    routine({ id: "running", name: "Relatório", state: "running" }),
+  ];
+  const drawn = (query = "") => {
+    const { parts, done, active } = routineList(list, query, (r) => r.trigger.type, NOW);
+    const ids = (rs: Routine[]) => rs.map((r) => r.id);
+    return { parts: Object.fromEntries(parts.map((p) => [p.key, ids(p.items)])), done: ids(done), active };
+  };
+
+  test("by when each runs next, the soonest first and one at work before them; what already ran stands apart", () => {
+    expect(drawn()).toEqual({
+      parts: {
+        today: ["running", "sooner", "today"],
+        tomorrow: ["tomorrow"],
+        later: ["week"],
+        event: ["prs", "mail"],
+        paused: ["backup"],
+      },
+      done: ["ran"],
+      active: 7,
+    });
+  });
+
+  test("a search looks in their names, their words and when they run, and leaves how many are on", () => {
+    expect(drawn(" BACKUP ")).toEqual({ parts: { paused: ["backup"] }, done: [], active: 7 });
+    expect(drawn("email")).toEqual({ parts: { event: ["mail"] }, done: [], active: 7 });
+    expect(drawn("lembrete")).toEqual({ parts: {}, done: ["ran"], active: 7 });
+  });
+});
+
+describe("the row's lines", () => {
+  test("the next run: within the hour, within 20 hours, else the day", () => {
+    const at = (ms: number) => nextLine(routine({ id: "r", nextRunAt: later(ms) }), NOW);
+    expect(at(30_000)).toEqual({ kind: "soon" });
+    expect(at(MIN)).toEqual({ kind: "soon" });
+    expect(at(10 * MIN + 5_000)).toEqual({ kind: "minutes", minutes: 10 });
+    expect(at(2 * HOUR + 10 * MIN)).toEqual({ kind: "hours", h: 2, m: 10 });
+    expect(at(3 * HOUR)).toEqual({ kind: "hours", h: 3, m: 0 });
+    expect(at(25 * HOUR)).toEqual({ kind: "at", iso: later(25 * HOUR) });
+    expect(nextLine(routine({ id: "r" }), NOW)).toEqual({ kind: "none" });
+  });
+
+  test("the detail skips a date it already lists but keeps countdowns and other dates", () => {
+    const far = later(25 * HOUR);
+    const r = routine({ id: "r", nextRunAt: far });
+    expect(nextLine(r, NOW, [far.replace("Z", "+00:00")])).toEqual({ kind: "none" });
+    expect(nextLine(r, NOW, [later(26 * HOUR)])).toEqual({ kind: "at", iso: far });
+    expect(nextLine({ ...r, nextRunAt: later(HOUR) }, NOW, [later(HOUR)])).toMatchObject({ kind: "hours" });
+    expect(nextLine({ ...r, active: false }, NOW, [far])).toEqual({ kind: "paused" });
+  });
+
+  test("working, a one-off that ran or was cancelled, paused, an event's week", () => {
+    expect(nextLine(routine({ id: "r", state: "running", nextRunAt: later(HOUR) }), NOW)).toEqual({ kind: "running" });
+    const ran = run({ id: "x", at: later(-HOUR), status: "reported" });
+    const fired = routine({ id: "o", trigger: once(later(-HOUR)), active: false, lastRun: ran });
+    expect(nextLine(fired, NOW)).toEqual({ kind: "fired", at: ran.at });
+    expect(nextLine({ ...fired, lastRun: null }, NOW)).toEqual({ kind: "canceled" });
+    expect(nextLine(routine({ id: "p", active: false, nextRunAt: later(HOUR) }), NOW)).toEqual({ kind: "paused" });
+    const recentRuns = [
+      run({ id: "1", at: later(-HOUR), status: "reported" }),
+      run({ id: "2", at: later(-2 * DAY), status: "silent" }),
+      run({ id: "3", at: later(-8 * DAY), status: "reported" }),
+    ];
+    expect(nextLine(routine({ id: "ev", trigger: event, recentRuns }), NOW)).toEqual({ kind: "event", week: 2 });
+    expect(nextLine(routine({ id: "em", trigger: email }), NOW)).toEqual({ kind: "email", week: 0 });
+  });
+
+  test("a long toast: its first sentence as the title, the rest under it", () => {
+    expect(toastParts("Rotina pausada. Ela não roda até você ligar de novo.")).toEqual({
+      title: "Rotina pausada.",
+      subtitle: "Ela não roda até você ligar de novo.",
+    });
+    expect(toastParts("Rotina apagada.")).toEqual({ title: "Rotina apagada." });
+  });
+});
+
+describe("the form", () => {
+  const today = new Date(2026, 9, 28, 15);
+
+  test("where it delivers, as the form's choice", () => {
+    expect(targetChoice({ type: "channel", channelId: "c9" })).toBe("c9");
+    expect(targetChoice({ type: "dm" })).toBe("dm");
+    expect(targetChoice({ type: "artifact" })).toBe("artifact");
+    expect(targetChoice({ type: "conversation", channelId: "c1", threadId: "t1" })).toBe("keep");
+    expect(targetChoice(undefined)).toBe("");
+  });
+
+  test("a new routine: weekly on today's weekday at 09:00, in my zone, read only, speaking when there is news", () => {
+    const d = draftOf(undefined, SP, today);
+    expect(d.rule).toEqual({
+      freq: "weekly",
+      interval: 1,
+      byWeekday: ["WE"],
+      times: ["09:00"],
+      timezone: SP,
+      start: "2026-10-28",
+    });
+    expect([d.kind, d.event, d.active, d.report]).toEqual(["schedule", "sentry.issue_created", true, "when_new"]);
+    const input = draftInput({ ...d, agentId: "dev", target: "c1", prompt: "  Resuma o dia  ", name: " " });
+    expect(input).toEqual({
+      agentId: "dev",
+      prompt: "Resuma o dia",
+      target: { type: "channel", channelId: "c1" },
+      trigger: { type: "schedule", rule: toApiRule(d.rule) },
+      report: "when_new",
+    });
+    expect(draftInput({ ...d, agentId: "dev", target: "dm", prompt: "x", name: " Bom dia " }).name).toBe("Bom dia");
+  });
+
+  test("what starts it, as the API takes it", () => {
+    const d = draftOf(undefined, SP, today);
+    expect(draftTrigger({ ...d, kind: "event", event: "deploy.succeeded" })).toEqual({
+      type: "event",
+      event: "deploy.succeeded",
+    });
+    const mail = { accountId: "m1", folder: "", filter: { subject: " fatura ", from: [] } };
+    expect(draftTrigger({ ...d, kind: "email", email: mail })).toEqual({
+      type: "email",
+      accountId: "m1",
+      folder: "INBOX",
+      filter: { subject: "fatura" },
+    });
+    // A one-off: its instant in its zone (São Paulo is UTC−3).
+    expect(draftTrigger({ ...d, rule: onceRule("2026-11-02T12:00:00.000Z", SP) })).toEqual({
+      type: "once",
+      at: "2026-11-02T12:00:00.000Z",
+      timezone: SP,
+    });
+  });
+
+  test("editing the habit permission keeps the exact instructions and schedule, with no change for readers", () => {
+    const r = routine({
+      id: "r",
+      name: "  Status  ",
+      prompt: "  Conte as novidades.  ",
+      scriptable: true,
+      scriptsAllowed: false,
+    });
+    const saved = JSON.stringify(toApiRule(ruleOf(r, SP, today)));
+    const original = draftOf(r, SP, today);
+    expect(original.scriptsAllowed).toBe(false);
+    expect(draftChanges(r, original, saved)).toEqual({});
+    const changed = { ...original, scriptsAllowed: true };
+    expect(draftChanges(r, changed, saved)).toEqual({ scriptsAllowed: true });
+    for (const other of [
+      { ...r, canManage: false },
+      { ...r, scriptable: false },
+    ]) {
+      expect(draftOf(other, SP, today).scriptsAllowed).toBeUndefined();
+      expect(draftChanges(other, changed, saved)).toEqual({});
+    }
+  });
+
+  test("editing sends only what changed", () => {
+    const r = routine({ id: "r" });
+    const saved = JSON.stringify(toApiRule(ruleOf(r, SP, today)));
+    const d = draftOf(r, SP, today);
+    expect(draftChanges(r, d, saved)).toEqual({});
+    expect(draftChanges(r, { ...d, name: "  Novo nome " }, saved)).toEqual({ name: "Novo nome" });
+    expect(draftChanges(r, { ...d, target: "dm" }, saved)).toEqual({ target: { type: "dm" } });
+    expect(draftChanges(r, { ...d, active: false, report: "always" }, saved)).toEqual({
+      active: false,
+      report: "always",
+    });
+    const later10 = { ...d.rule, times: ["10:00"] };
+    expect(draftChanges(r, { ...d, rule: later10 }, saved)).toEqual({
+      trigger: { type: "schedule", rule: toApiRule(later10) },
+    });
+    expect(draftChanges(r, { ...d, kind: "event" }, saved)).toEqual({
+      trigger: { type: "event", event: "sentry.issue_created" },
+    });
+    // A GitHub pull request routine sends its filters, and its filters alone count as a change of its trigger.
+    const pr = routine({ id: "pr", trigger: { type: "event", event: "github.pr_comment", github: d.github } });
+    const prDraft = draftOf(pr, SP, today);
+    expect(draftChanges(pr, prDraft, saved)).toEqual({});
+    const narrowed = { ...prDraft.github, repos: ["octo-org/app"], maxRunsPerPr: 2 };
+    expect(draftChanges(pr, { ...prDraft, github: narrowed }, saved)).toEqual({
+      trigger: { type: "event", event: "github.pr_comment", github: narrowed },
+    });
+    // A prompt the viewer can't see is never sent.
+    const hidden = routine({ id: "h", prompt: null });
+    expect(draftChanges(hidden, draftOf(hidden, SP, today), saved)).toEqual({});
+  });
+
+  test("a chat-made routine keeps its conversation", () => {
+    const chat = routine({ id: "k", target: { type: "conversation", channelId: "c1", threadId: "t1" } });
+    const saved = JSON.stringify(toApiRule(ruleOf(chat, SP, today)));
+    expect(draftOf(chat, SP, today).target).toBe("keep");
+    expect(draftChanges(chat, draftOf(chat, SP, today), saved)).toEqual({});
+  });
+
+  test("a webhook routine: what starts it, never a zone, and only a switch to or from it is a change", () => {
+    const d = draftOf(undefined, SP, today);
+    expect(draftTrigger({ ...d, kind: "webhook" })).toEqual({ type: "webhook" });
+    const r = routine({ id: "w", trigger: webhook });
+    const saved = JSON.stringify(toApiRule(ruleOf(r, SP, today)));
+    const form = draftOf(r, SP, today);
+    expect(form.kind).toBe("webhook");
+    expect(zoneOf(r)).toBe("");
+    expect(draftChanges(r, form, saved)).toEqual({});
+    expect(draftChanges(routine({ id: "s" }), { ...form, kind: "webhook" }, saved)).toMatchObject({
+      trigger: { type: "webhook" },
+    });
+    expect(whenIcon(r)).toBe("globe");
+    expect(isEventDriven(r)).toBe(true);
+    expect(nextLine(r, NOW)).toEqual({ kind: "webhook", week: 0 });
+  });
+
+  test("a one-off and an email routine left as they were change nothing", () => {
+    const one = routine({ id: "o", trigger: once("2026-11-02T12:00:00.000Z") });
+    const saved = JSON.stringify(toApiRule(ruleOf(one, SP, today)));
+    expect(draftChanges(one, draftOf(one, SP, today), saved)).toEqual({});
+    const mail = routine({ id: "m", trigger: email });
+    const d = draftOf(mail, SP, today);
+    expect(draftChanges(mail, d, saved)).toEqual({});
+    expect(draftChanges(mail, { ...d, email: { ...d.email, filter: { subject: "fatura" } } }, saved)).toEqual({
+      trigger: { type: "email", accountId: "m1", folder: "INBOX", filter: { subject: "fatura" } },
+    });
+  });
+
+  test("a one-off that already ran, saved as it was, sends no time: the server's instant has seconds", () => {
+    // Fired at 12:03:27 (made with "em 10 minutos"); the form shows 12:03.
+    const fired = routine({ id: "o", active: false, trigger: once("2026-10-20T12:03:27.512Z") });
+    const saved = JSON.stringify(toApiRule(ruleOf(fired, SP, today)));
+    const d = draftOf(fired, SP, today);
+    expect(draftChanges(fired, d, saved)).toEqual({});
+    expect(draftChanges(fired, { ...d, name: "Lembrete" }, saved)).toEqual({ name: "Lembrete" });
+    // Moved to another minute: sent.
+    const moved = { ...d.rule, times: ["12:30"] };
+    expect(draftChanges(fired, { ...d, rule: moved }, saved)).toEqual({ trigger: draftTrigger({ ...d, rule: moved }) });
+  });
+
+  test("a cron (every 15 minutes) changes only with a phrase read into a rule, never to the form's placeholder", () => {
+    const cron = routine({
+      id: "c",
+      trigger: { type: "schedule", rule: null, cron: "*/15 * * * *", timezone: "UTC", description: "Every 15 minutes" },
+    });
+    const saved = JSON.stringify(toApiRule(ruleOf(cron, "UTC", today)));
+    // Read in UTC, the form starts in my zone: still nothing to send.
+    const d = draftOf(cron, SP, today);
+    expect(draftChanges(cron, d, saved)).toEqual({});
+    expect(draftChanges(cron, { ...d, name: "Checagem" }, saved)).toEqual({ name: "Checagem" });
+    const typed = { ...d.rule, freq: "daily" as const, times: ["08:00"] };
+    expect(draftChanges(cron, { ...d, rule: typed }, saved, true)).toEqual({
+      trigger: { type: "schedule", rule: toApiRule(typed) },
+    });
+  });
+
+  test("the mailbox's inbox and the filters that say something", () => {
+    expect(
+      inboxOf([
+        { id: "Clientes", name: "Clientes" },
+        { id: "x", name: "Entrada", role: "inbox" },
+      ]),
+    ).toBe("x");
+    expect(inboxOf([{ id: "inbox", name: "Inbox" }])).toBe("inbox");
+    expect(inboxOf(undefined)).toBe("INBOX");
+    expect(cleanFilter({ from: [], subject: "  ", text: " fatura " })).toEqual({ text: "fatura" });
+    expect(cleanFilter({ from: ["@acme.com"] })).toEqual({ from: ["@acme.com"] });
+  });
+});
+
+describe("the rule in words (the web's sentence, on the phone)", () => {
+  const base: RecurrenceRule = { freq: "weekly", interval: 1, times: ["09:00"], timezone: SP, start: "2026-10-12" };
+  const now = new Date(2026, 9, 15);
+
+  test("the sentence, with and without the zone", async () => {
+    const t = await translator("pt-BR");
+    expect(ruleSentence(t, "pt-BR", { ...base, interval: 2, byWeekday: ["MO", "WE"], until: "2026-12-31" }, now)).toBe(
+      "A cada 2 semanas, seg e qua, às 09:00 (horário de Brasília), até 31/12",
+    );
+    const weekdays: RecurrenceRule = {
+      ...base,
+      freq: "daily",
+      byWeekday: ["MO", "TU", "WE", "TH", "FR"],
+      times: ["18:00"],
+    };
+    expect(ruleSentence(t, "pt-BR", weekdays, now)).toBe("De segunda a sexta, às 18:00 (horário de Brasília)");
+    expect(ruleSentence(t, "pt-BR", { ...base, freq: "monthly", byWeekday: ["TU"], bySetPos: 2 }, now)).toBe(
+      "Todo mês na 2ª terça-feira, às 09:00 (horário de Brasília)",
+    );
+    expect(ruleSentence(t, "pt-BR", { ...base, freq: "hourly", interval: 6, times: ["06:00"] }, now, false)).toBe(
+      "A cada 6 horas, a partir das 06:00",
+    );
+    expect(ruleSentence(t, "pt-BR", defaultRule(SP, new Date(2026, 9, 28, 15)), now, false)).toBe(
+      "Toda quarta às 09:00",
+    );
+  });
+
+  test("its times in the reader's language's clock, as the web's", async () => {
+    const t = await translator("en");
+    expect(ruleSentence(t, "en", base, now, false)).toBe("Every Monday at 9:00\u00a0AM");
+    const monthly: RecurrenceRule = { ...base, freq: "monthly", byMonthDay: [1], times: ["08:00", "17:30"] };
+    expect(ruleSentence(t, "en", monthly, now, false)).toBe("Every month on day 1, at 8:00\u00a0AM and 5:30\u00a0PM");
+    const third: RecurrenceRule = { ...base, freq: "monthly", byWeekday: ["TU"], bySetPos: 3 };
+    expect(ruleSentence(t, "en", third, now, false)).toBe("Every month on the 3rd Tuesday, at 9:00\u00a0AM");
+  });
+
+  test("a proposed agent's routine: its rule in words, else the schedule as the agent wrote it", async () => {
+    const t = await translator("pt-BR");
+    const routine = {
+      name: "E-mails do dia",
+      prompt: "Resume a caixa de entrada.",
+      schedule: "todo dia ao meio-dia",
+      rule: { freq: "daily" as const, interval: 1, times: ["12:00"], timezone: SP },
+      cron: "0 12 * * *",
+      timezone: SP,
+      description: "Every day, at 12:00 (Brasília time)",
+      report: "when_new" as const,
+      access: "read" as const,
+    };
+    expect(proposedRoutineWhen(t, "pt-BR", routine, now)).toBe("Todos os dias, às 12:00 (horário de Brasília)");
+    expect(proposedRoutineWhen(t, "pt-BR", { ...routine, rule: null, cron: "*/15 * * * *" }, now)).toBe(
+      "A cada 15 minutos (horário de Brasília)",
+    );
+  });
+
+  test("the API's rule and back give the same rule (the rule is what's sent, never a phrase)", () => {
+    const rules: RecurrenceRule[] = [
+      { ...base, interval: 2, byWeekday: ["MO", "WE"] },
+      { ...base, freq: "daily", byWeekday: ["MO", "TU", "WE", "TH", "FR"], times: ["08:30"] },
+      { ...base, freq: "monthly", byMonthDay: [15] },
+      { ...base, freq: "monthly", byWeekday: ["TU"], bySetPos: 2 },
+      { ...base, freq: "daily", interval: 3 },
+    ];
+    for (const r of rules) expect(toApiRule(fromApiRule(toApiRule(r), base.start))).toEqual(toApiRule(r));
+    const nth = fromApiRule({ freq: "monthly", byWeekday: ["2TU"], times: ["09:00"], timezone: SP }, "2026-10-01");
+    expect(nth).toMatchObject({ byWeekday: ["TU"], bySetPos: 2, start: "2026-10-01" });
+    expect(toApiRule(nth).byWeekday).toEqual(["2TU"]);
+    const yearly = fromApiRule(
+      { freq: "yearly", byMonth: [5], byWeekday: ["2TU"], times: ["09:00"], timezone: SP },
+      "2026-10-01",
+    );
+    expect(toApiRule(yearly)).toMatchObject({ byMonth: [5], byWeekday: ["2TU"] });
+    expect(toApiRule({ ...base, freq: "yearly", start: "2026-03-15" })).toMatchObject({
+      byMonth: [3],
+      byMonthDay: [15],
+    });
+  });
+
+  test("a run in the rule's zone; a one-off's moment and back", () => {
+    expect(runLabel("pt-BR", "2026-10-20T12:00:00.000Z", SP)).toBe("ter, 20 out · 09:00");
+    const one = onceRule("2026-11-02T12:00:00.000Z", SP);
+    expect(one).toEqual({ freq: "once", interval: 1, times: ["09:00"], timezone: SP, start: "2026-11-02" });
+    expect(onceAt(one)).toBe("2026-11-02T12:00:00.000Z");
+  });
+});
+
+describe("Rotinas on the phone, as the web reads them", () => {
+  test("a paused routine's Take over only for who may make one for its agent; its other fixes for who changes it", () => {
+    // Taking it over makes it mine: the server's create check (`takeOverRoutine`, ADR 0053 §6.2; ADR 0085 addendum of
+    // 2026-11-17). A named editor its agent doesn't answer still changes it, never takes it over.
+    const orphan = routine({ id: "r1", active: false, pausedReason: "creator_left" });
+    const editorOnly = { canManageRoutines: true, canTalk: false };
+    const answers = { canManageRoutines: true, canTalk: true };
+    expect(fixFor(orphan, answers)).toBe("take_over");
+    expect(fixFor(orphan, editorOnly)).toBeNull();
+    expect(fixFor(orphan, undefined)).toBeNull();
+    expect(fixFor(routine({ id: "r2", active: false, pausedReason: "failing" }), editorOnly)).toBe("resume");
+    expect(fixFor({ ...orphan, canManage: false }, answers)).toBeNull();
+  });
+});

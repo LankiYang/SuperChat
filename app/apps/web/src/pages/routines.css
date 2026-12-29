@@ -1,0 +1,685 @@
+/* The agents' repeated work, one line each: whose, its name, when it repeats, when it runs next. */
+.routines {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  /* Room for the first row's focus ring. */
+  margin-top: calc(-1 * var(--space-1));
+  padding: var(--space-1) calc(var(--page-x) - var(--space-3)) var(--space-6);
+}
+.routines__none {
+  margin-inline: var(--space-3);
+}
+.routines__done {
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--muted);
+}
+.routines-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.routine-row {
+  display: flex;
+  border-radius: var(--radius-btn);
+}
+/* On the axis of the row's first line; the row's own padding keeps it from the face. */
+.routine-row__pick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  box-sizing: content-box;
+  width: 18px;
+  height: 20px;
+  padding: var(--space-2) 0 0 var(--space-3);
+}
+.routine-row:hover {
+  background: var(--plate-soft);
+}
+.routine-row > button {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.5fr);
+  align-items: start;
+  column-gap: var(--space-3);
+  min-height: 56px;
+  border-radius: inherit;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.routine-row__name {
+  font-weight: 600;
+}
+.routine-row__name > small {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.routine-row__when,
+.routine-row__next {
+  color: var(--muted);
+}
+.routine-row__next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  text-align: end;
+}
+.routine-row[data-quiet] .routine-row__name {
+  font-weight: 500;
+  color: var(--muted);
+}
+.routine-row .ac-avatar {
+  translate: 0 -2px;
+}
+@container calpage (max-width: 760px) {
+  .routine-row > button {
+    grid-template-columns: 28px minmax(0, 1fr) fit-content(45%);
+  }
+  .routine-row__name > small {
+    display: none;
+  }
+  .routine-row__when {
+    grid-area: 2 / 2 / auto / -1;
+    font-size: var(--text-sm);
+    line-height: 18px;
+  }
+  .routine-row__next {
+    grid-area: 1 / 3;
+  }
+}
+/* What is wrong with it has no room beside the name here: it takes the row's width under it. So does the sentence, never
+   a column of short lines beside the face. */
+@container calpage (max-width: 480px) {
+  .routine-row__when {
+    grid-column-start: 1;
+    margin-top: 2px;
+  }
+  .routine-row__next:has(.ac-chip) {
+    grid-area: 3 / 1 / auto / -1;
+    justify-content: flex-start;
+    margin-top: var(--space-1);
+  }
+}
+/* On the narrowest phone the name has the row to itself: what comes next goes under the sentence. */
+@container calpage (max-width: 340px) {
+  .routine-row > button {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .routine-row__next {
+    grid-area: 3 / 1 / auto / -1;
+    justify-content: flex-start;
+    font-size: var(--text-sm);
+    line-height: 18px;
+  }
+}
+
+/* The switch stays beside the bar's actions on both tabs. */
+.routine-page__live,
+.routine-page__agent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.routine-page__live {
+  cursor: pointer;
+}
+/* Make the name's edit affordance visible without having to hover over the title. */
+.routine-details .issue-inplace {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.routine-details .issue-inplace__pen {
+  opacity: 1;
+}
+.routine-page__line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.routine-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.routine-fields__computer {
+  grid-column: 1 / -1;
+}
+.routine-fields__computer,
+.routine-page__usage {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.routine-when__adjust {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.routine-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.routine-when:empty {
+  display: none;
+}
+.routine-when small {
+  align-self: center;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+/* This week: the sentence beside the last seven days in pixels (RunMark), today last. */
+.routine-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--card-well, var(--sunken));
+}
+.routine-week__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.routine-week__text b {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+/* The days stand on one line: each day's name at the bottom, its runs stacked up from it. */
+.routine-week__days {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+.routine-week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.routine-week__day small {
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+/* A day's runs stacked from the bottom; a day without any is a short dash on the line. */
+.routine-week__cells {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 22px;
+}
+.routine-week__cells .ac-run-mark {
+  border-radius: 2px;
+}
+.routine-week__none {
+  display: block;
+  width: 8px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.routine-details__usage-pause {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.routine-details__usage-pause p {
+  margin: 0;
+}
+.routine-details__usage-pause-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.routine-details .ac-details__section p {
+  margin: 0;
+}
+/* The instructions when the viewer can't change them. */
+.routine-details__prompt {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.routine-details__nexts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.routine-details__nexts span {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--tray, var(--sunken));
+  font-size: var(--text-sm);
+  color: var(--ink2);
+}
+.routine-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.routine-own li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--tray, var(--sunken));
+  font-size: var(--text-sm);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.routine-own li .ac-btn {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin-right: -6px;
+}
+.routine-details__where {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
+  font-size: var(--text-sm);
+}
+.routine-details__where-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--raised);
+  box-shadow: var(--e1);
+  color: var(--muted);
+}
+.routine-details__where b {
+  display: block;
+  font-weight: 600;
+}
+.routine-details__where small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+/* What was prepared for its runs (`schedule_action`): one box each, its Cancel at the end. */
+.routine-ahead {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* The icon's top on the title's capitals (`.ac-captop`), Cancel centred on the title's first line. The kit's 16 at its
+   sides: Cancel, a ghost at the row's end, reaches out by its plate and keeps `--action-clear` from the box's edge. */
+.routine-ahead__item {
+  align-items: flex-start;
+  padding-inline: var(--space-4);
+}
+.routine-ahead__item > .ac-acts {
+  flex: none;
+  height: 22px;
+}
+.routine-ahead__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* On a phone the icon and the title share a line, when it runs and Cancelar go under them at the row's width. */
+@media (max-width: 640px) {
+  .routine-ahead__item {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 10px;
+  }
+  .routine-ahead__item > .routine-ahead__text {
+    display: contents;
+  }
+  .routine-ahead__item .routine-ahead__title {
+    margin-block-start: 0;
+  }
+  .routine-ahead__item small,
+  .routine-ahead__item > .ac-acts {
+    grid-column: 1 / -1;
+  }
+  .routine-ahead__item > .ac-acts {
+    height: auto;
+    margin: 4px 0 0;
+  }
+}
+.routine-ahead__title {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.routine-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.routine-runs__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 6px 2px 10px;
+}
+.routine-runs__item::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 26px;
+  bottom: -6px;
+  width: 1.5px;
+  background: var(--line2);
+}
+.routine-runs__item:last-child::before {
+  display: none;
+}
+.routine-runs__item b {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.routine-runs__words {
+  margin-top: 1px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.routine-runs__item time {
+  /* On the outcome's first line: the same 22px line, so its words sit on that line's baseline. */
+  font-size: var(--text-xs);
+  color: var(--faint);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.routine-runs__model-time {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.routine-runs__node {
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--tray, var(--sunken));
+  color: var(--ink2);
+}
+.routine-runs__node--ok {
+  background: var(--ink);
+  color: var(--bg);
+}
+/* Dark's red, amber and blue are light: each takes its ink (the card's color on red, as a count does), not white. */
+.routine-runs__node--failed {
+  background: var(--danger);
+  color: var(--raised);
+}
+.routine-runs__node--skipped {
+  background: var(--warn);
+  color: var(--on-warn);
+}
+.routine-runs__node--running {
+  background: var(--agent);
+  color: var(--on-agent);
+}
+/* "Esperando sua aprovação" opens the request; "Abrir na conversa", the agent's message. */
+.routine-runs__link {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.routine-runs__open {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.routine-runs__open:hover,
+.routine-runs__link:hover {
+  color: var(--ink);
+}
+
+/* A quiet note with its icon: a routine that wakes someone's computer often. */
+.routine-note {
+  gap: 6px;
+  margin: 0;
+  color: var(--ink2);
+}
+.routine-note > svg {
+  color: var(--muted);
+}
+
+/* ── "Nova rotina": templates ───────────────────────────────────────────── */
+/* A row runs to three lines: its mark starts with the first. */
+.ac-tz__option:has(.routine-template__text) > :is(.ac-menu__leading, .ac-menu__label) {
+  align-self: flex-start;
+}
+.routine-template__text,
+.routine-template__needs {
+  display: block;
+}
+.routine-template__needs {
+  margin-top: 2px;
+  color: var(--ink2);
+}
+/* The apps' logos lead its sentence on the first line, its later lines under them: never a column beside its words. */
+.routine-needs {
+  color: var(--ink2);
+}
+.routine-needs > .connector-icon {
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  /* Its foot is its baseline, whatever it holds. */
+  contain: layout;
+  vertical-align: calc(var(--cap-top) - var(--cap-mid) - 12px);
+  border-radius: var(--radius-sm);
+}
+.routine-needs__connect {
+  display: block;
+}
+
+/* "Quando chegar um email": mailbox and folder, then the optional filters. */
+.routine-email {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+  min-width: 0;
+}
+
+/* "Quando o webhook for chamado": the address, the signature, an example and the latest calls, one under another. */
+.routine-hook {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.routine-hook__part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.routine-hook__part p {
+  margin: 0;
+}
+.routine-hook__actions,
+.routine-hook__methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.routine-hook__group {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.routine-hook__group .ac-input {
+  flex: 1;
+  min-width: 0;
+}
+/* A webhook run's calls on its line in Runs: each one's headers and body, scrolling past a few lines. */
+.routine-run-calls__toggle {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+.routine-run-calls__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.routine-run-calls__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.routine-run-calls__item .machine-command__code {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.routine-hook__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--control-r-md);
+  background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
+}
+
+/* A GitHub or Sentry event's webhook: the service's mark and name, whether it works, the steps, Testar. */
+.routine-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--control-r-md);
+  background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
+}
+.routine-setup__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.routine-setup__status {
+  margin: 0;
+}
+.routine-setup__status[data-tone="ok"] {
+  color: var(--ok);
+}
+.routine-setup__status[data-tone="warn"] {
+  color: var(--attention);
+}
+.routine-setup__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  list-style: none;
+  counter-reset: setup-step;
+}
+.routine-setup__steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 28px;
+  counter-increment: setup-step;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+/* The step's number, as tall as the step's 18px line: centred on its first line's capitals. */
+.routine-setup__steps > li::before {
+  content: counter(setup-step);
+  position: absolute;
+  left: 0;
+  top: calc(-1 * var(--cap-mid));
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+.routine-setup__steps p {
+  margin: 0;
+}
+/* The address and secret to paste wrap: all of them in sight, never half hidden behind a sideways scroll. */
+.routine-setup .machine-command__code {
+  overflow-x: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

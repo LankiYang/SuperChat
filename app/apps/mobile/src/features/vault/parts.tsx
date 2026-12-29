@@ -1,0 +1,299 @@
+import { useRoles, type VaultAccess, type VaultScope } from "@agenteschat/client";
+import { type ReactNode, type Ref, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
+import { fieldText, GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, GroupedRow, SecretInput, Text } from "@/ui";
+import { router } from "@/ui/navigation";
+import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
+import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { MONO } from "../shared/parts";
+import { agentsSummary, type Names, peopleSummary } from "./logic";
+
+/*
+ * What the Vault's screens share (ADR 0144): names for the summaries, a field row, the scope choice, who has access,
+ * and a saved value, always behind its dots.
+ */
+
+/** Agents', roles' and people's names for the summaries (unknown ones still read as someone). */
+export function useVaultNames(): Names {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const roles = useRoles(useOrgId()).data?.roles;
+  return useMemo(
+    () => ({
+      agent: (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent"),
+      person: (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson"),
+      role: (id: string) => roles?.find((r) => r.id === id)?.name ?? "",
+    }),
+    [dir, roles, t],
+  );
+}
+
+/** The workspace's agents that can be picked (not archived or deleted). */
+export function usePickableAgents() {
+  const dir = useDirectory();
+  return useMemo(() => dir.agents.filter((a) => !a.former), [dir.agents]);
+}
+
+/**
+ * A labeled field row with its input (read-only as plain text when it can't change). Its return key and `ref` pass
+ * through, so a form walks its fields (`NEXT_FIELD`) and focuses one.
+ */
+export function InputField({
+  label,
+  value,
+  onChange,
+  editable = true,
+  mono = false,
+  hint,
+  lines = false,
+  ref,
+  ...input
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  editable?: boolean;
+  /** Code (a variable's name). */
+  mono?: boolean;
+  /** What the field is for, behind an ⓘ beside its label. */
+  hint?: { name: string; text: string };
+  /** With `secureTextEntry`: a value that may hold several lines (`SecretInput`). */
+  lines?: boolean;
+  ref?: Ref<TextInputInstance | null>;
+} & Pick<
+  TextInputProps,
+  | "placeholder"
+  | "maxLength"
+  | "keyboardType"
+  | "autoCapitalize"
+  | "secureTextEntry"
+  | "textContentType"
+  | "autoComplete"
+  | "autoFocus"
+  | "inputMode"
+  | "returnKeyType"
+  | "submitBehavior"
+  | "onSubmitEditing"
+>) {
+  const c = useColors();
+  const font = [fieldText(mono ? "footnote" : "callout"), mono ? styles.mono : null];
+  return (
+    <GroupedField label={label} {...(hint ? { hint } : {})}>
+      {editable && input.secureTextEntry ? (
+        <SecretInput
+          ref={ref}
+          value={value}
+          onChangeText={onChange}
+          lines={lines}
+          placeholderTextColor={c.faint}
+          accessibilityLabel={label}
+          style={[font, styles.input, { color: c.ink }]}
+          {...input}
+        />
+      ) : editable ? (
+        <TextInput
+          ref={ref}
+          value={value}
+          onChangeText={onChange}
+          autoCorrect={false}
+          spellCheck={false}
+          placeholderTextColor={c.faint}
+          accessibilityLabel={label}
+          style={[font, styles.input, { color: c.ink }]}
+          {...input}
+        />
+      ) : (
+        <Text
+          variant={mono ? "footnote" : "callout"}
+          selectable
+          numberOfLines={2}
+          style={[mono ? styles.mono : null, styles.readOnly]}
+        >
+          {value}
+        </Text>
+      )}
+    </GroupedField>
+  );
+}
+
+/** "Personal" or "Team": the team only for who manages the workspace's keys (`manage_credentials`). */
+export function ScopeRows({
+  scope,
+  onChange,
+  canTeam,
+}: {
+  scope: VaultScope;
+  onChange: (scope: VaultScope) => void;
+  canTeam: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {/* What each means behind the header's ⓘ: the two names and their marks say it at a glance. */}
+      <GroupedHeader
+        hint={{
+          name: t("common.about", { label: t("mobile.vault.scope.title") }),
+          text: t("common.joinSentences", {
+            a: t("mobile.vault.scope.personalText"),
+            b: t("mobile.vault.scope.teamText"),
+          }),
+        }}
+      >
+        {t("mobile.vault.scope.title")}
+      </GroupedHeader>
+      <GroupedList>
+        <GroupedRow
+          icon="lock"
+          label={t("mobile.vault.scope.personal")}
+          checked={scope === "personal"}
+          onPress={() => onChange("personal")}
+        />
+        <GroupedRow
+          icon="members"
+          label={t("mobile.vault.scope.team")}
+          {...(canTeam ? {} : { sub: t("mobile.vault.scope.teamLocked"), subLines: 2, media: true })}
+          checked={scope === "team"}
+          disabled={!canTeam}
+          faint={!canTeam}
+          onPress={() => onChange("team")}
+        />
+      </GroupedList>
+    </>
+  );
+}
+
+/** Who has access, in two rows that open where it is chosen: the people (a team's item only) and the agents. */
+export function AccessRows({
+  scope,
+  access,
+  onPress,
+  children,
+}: {
+  scope: VaultScope;
+  access: VaultAccess;
+  /** Absent: read only. */
+  onPress?: (() => void) | undefined;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const names = useVaultNames();
+  const press = onPress ? { chevron: true, onPress } : {};
+  return (
+    <>
+      <GroupedHeader>{t("mobile.vault.access.title")}</GroupedHeader>
+      <GroupedList>
+        {scope === "team" ? (
+          <GroupedRow
+            icon="person"
+            label={t("mobile.vault.access.people")}
+            value={peopleSummary(t, scope, access, names)}
+            {...press}
+          />
+        ) : null}
+        <GroupedRow
+          icon="agent"
+          label={t("mobile.vault.access.agents")}
+          value={agentsSummary(t, access, names)}
+          {...press}
+        />
+        {children}
+      </GroupedList>
+    </>
+  );
+}
+
+/**
+ * The agents that may use it: "All agents" (new ones included) or, with it off, the ones chosen on a screen of their
+ * own. Personal items say they're used only when their owner asks.
+ */
+export function AgentRows({
+  scope,
+  access,
+  onChange,
+  disabled = false,
+}: {
+  scope: VaultScope;
+  access: VaultAccess;
+  onChange: (access: VaultAccess) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation();
+  const agents = usePickableAgents();
+  const names = useVaultNames();
+  useEffect(() => () => closeAgentChoose(), []);
+  const choose = () => {
+    openAgentChoose({
+      title: t("mobile.vault.agents.title"),
+      ids: agents.map((a) => a.id),
+      picked: access.agentIds,
+      multi: true,
+      apply: (agentIds) => onChange({ ...access, agentIds }),
+    });
+    router.push("/agent-choose");
+  };
+  return (
+    <>
+      <GroupedHeader
+        hint={{
+          name: t("common.about", { label: t("mobile.vault.agents.title") }),
+          text: scope === "personal" ? t("mobile.vault.agents.personalHelp") : t("mobile.vault.agents.teamHelp"),
+        }}
+      >
+        {t("mobile.vault.agents.title")}
+      </GroupedHeader>
+      <GroupedList>
+        <GroupedRow
+          icon="agent"
+          label={t("mobile.vault.access.allAgents")}
+          sub={t("mobile.vault.agents.allText")}
+          subLines={2}
+          media
+          toggle={access.allAgents}
+          disabled={disabled}
+          onPress={() => onChange({ ...access, allAgents: !access.allAgents })}
+        />
+        {access.allAgents ? null : (
+          <GroupedRow
+            label={t("mobile.vault.access.agents")}
+            value={agentsSummary(t, access, names)}
+            chevron
+            disabled={disabled}
+            onPress={choose}
+          />
+        )}
+      </GroupedList>
+    </>
+  );
+}
+
+/** A saved password or key, always hidden: once saved, it never comes back to a screen (ADR 0144 §2). */
+export function SavedValue({ label }: { label: string }) {
+  const { t } = useTranslation();
+  return (
+    <GroupedField label={label}>
+      <View style={styles.valueRow}>
+        <Text
+          variant="callout"
+          numberOfLines={1}
+          style={styles.grow}
+          accessibilityLabel={t("mobile.vault.item.hidden")}
+        >
+          ••••••••••
+        </Text>
+        <Text variant="footnote" tone="faint">
+          {t("mobile.vault.item.saved")}
+        </Text>
+      </View>
+    </GroupedField>
+  );
+}
+
+const styles = StyleSheet.create({
+  // As every form's field (General's name, an address): 12 over and under its words.
+  input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
+  readOnly: { paddingVertical: 12 },
+  mono: { fontFamily: MONO },
+  grow: { flex: 1, minWidth: 0 },
+  valueRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: GROUPED_ROW.minHeight },
+});

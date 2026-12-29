@@ -1,0 +1,32 @@
+{
+  "name": "@agenteschat/providers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
+    "./coding": "./src/coding.ts",
+    "./plans": "./src/plans.ts",
+    "./cli-floors": "./src/cli-floors.ts",
+    "./cli-pins": "./src/cli-pins.ts",
+    "./cli-releases": "./src/cli-releases.ts",
+    "./context-limits": "./src/context-limits.ts",
+    "./images": "./src/images.ts",
+    "./key-shapes": "./src/key-shapes.ts",
+    "./videos": "./src/videos.ts",
+    "./sse": "./src/sse.ts",
+    "./testing": "./src/fake.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.133.0",
+    "openai": "^7.33.0"
+  },
+  "devDependencies": {},
+  "license": "AGPL-3.0-only"
+}
