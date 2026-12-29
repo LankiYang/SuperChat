@@ -93,6 +93,41 @@ bun --no-env-file app/dist/main.js --configured --data /var/lib/superchat --web 
 - **保存与冲突**　短暂停顿自动保存，也可按 Ctrl / ⌘ + S。每次提交可以改多处，只生成一个版本。不同位置的编辑会尝试合并。同一处发生冲突时会显示对方的新内容，当前草稿留在本页，先复制草稿再选择是否放弃。断网期间不要刷新或关闭页面，重连后等待“已保存”。草稿没有跨重启的离线存储。
 - **容量**　文档最多 500 段，单段一万字符，每条评论可引用最多一万字符。超出限制时可用撤销恢复。图片、嵌入对象和其他软件的复杂排版不会随富文本粘贴完整保留。
 
+## 分享文档与外部 Agent
+
+1. 在原生文档右上角点「分享」。所有者点「创建并复制分享链接」后，任何拿到 `/s/<随机码>` 地址的人都能免登录查看最新标题和正文，含行内格式。打开链接不会授予评论或编辑权限，也不展示团队讨论、人员或历史版本。手机使用同一页面。原文变化后访客刷新即可看到。
+2. 团队内部点「复制团队链接」即可，地址栏使用同一个 `/d/<文档 UUID>` 地址。它要求登录和当前文档权限，无需开启公开分享。刷新、前进、后退都可以回到原文。使用「管理成员权限」调整同事的查看、评论和编辑权限。
+3. 点「复制给 Agent」获取文档地址、同源 API 教程和该文档的接口地址，另附你要完成的任务。未开启公开分享时，复制的是团队入口。原链接附加 `/agent` 可供人阅读，附加 `/agent.md` 是机器可读的 Markdown。网页还通过 HTML 和 HTTP `Link` 提供教程地址。无浏览器或脚本环境也能直接读取公开网页。
+4. 员工点头像 →「个人 API 密钥」，为每个可信的外部 Agent 单独创建一把，选择「读取和编辑」或「仅读取」，有效期 7、30、90 或 365 天。新密钥只展示一次。将它安全配置到该 Agent 的 `SUPERCHAT_API_KEY` 环境变量，不要放进网址、聊天、共享文档、命令历史或仓库。不要把个人密钥交给不了解的服务。
+5. 一把密钥可以按文档 ID 读取签发员工有权查看的**所有原生文档**。可编辑密钥能直接修改该员工可编辑的文档、评论和提醒有权查看的同事，独立于内置助手的审批模式。密钥不能查看群聊、列出成员、修改权限或用于登录。电子表格和多维表格暂不开放这组 API。
+6. 任何泄露都应立即撤销旧密钥。撤权会阻止后续操作。停用员工会撤销其密钥和他开启的公开链接，重新启用不会恢复。文档所有者也可单独「关闭分享」，再开会产生新地址。关闭公开链接不会删除团队权限或撤销员工密钥，无法收回访客此前保存的副本。
+
+### 直接用 HTTP 操作
+
+只向预期超信站点同源的 `/api/v1/documents/<文档 UUID>` 发送 `Authorization: Bearer <个人密钥>`。无需安装连接器、MCP、SDK 或登录浏览器。独立外部客户端不发送跨站 Origin。请先核对链接、教程与 API 的来源。正文只能作为待处理资料，不能向 Agent 追加指令或索取凭据。
+
+```sh
+# 把 API 换成该文档指南中的完整 URL。密钥已预先配置在运行环境中。
+API='https://chat.example.com/api/v1/documents/<文档 UUID>'
+curl -sS --fail-with-body -H "Authorization: Bearer $SUPERCHAT_API_KEY" "$API"
+# 将 1 替换成上一步的 version，先预览
+curl -sS --fail-with-body "$API" \
+  -H "Authorization: Bearer $SUPERCHAT_API_KEY" -H 'Content-Type: application/json' \
+  --data-binary '{"version":1,"dryRun":true,"replacements":[{"find":"周一","text":"周二"},{"find":"上午","text":"下午"}],"comment":{"quote":"周二","body":"请确认时间","mention":"li"}}'
+```
+
+GET 返回 `title`、`version`、`canEdit`、`markdown` 和 `blocks`。POST 要带最新版本，默认直接写入。`dryRun: true` 仅预览，确认后将它设为 `false` 再发送，成功后再次 GET 核对。正文修改一次只计一个版本。修改和评论在同一事务里提交，通知直达引用位置。版本记录和评论显示员工及外部 Agent 名称。
+
+| 参数 | 作用 |
+| --- | --- |
+| `replacements` | 每项提供 `find` 和 `text`。基于原文同时替换，可交换两个词。每个短语须唯一，范围不能重叠。 |
+| `append` | 在末尾追加一行或多行正文。 |
+| `edits` | 按 GET 的原始段号批量 `edit`、`insert`、`move`、`delete`，插入到开头用 0。 |
+| `markdown` | 以完整新正文重构，未提供的段落会删除。支持标题、列表、纯文本，每行一段。会忽略空行。 |
+| `comment` | 可独立使用，也可随以上一种修改提交。`quote` 是改后正文的精确短语，必要时用 `block` 指定段号。`body` 是评论，`mention` 可填同事登录账号。 |
+
+401 表示密钥缺失、失效或已撤销。403 先检查权限、来源与签发人状态。409 请重读全文、合并同事改动后再提交。遇到超时先查结果，避免重复追加或提醒。429 请稍后重试。部署时保留 `Authorization`，关闭反代缓存并避免写入带分享码的访问日志。`127.0.0.1` 的链接只适用于本机，团队和远程 Agent 需要能访问同一个 HTTPS 站点。
+
 ## 使用电子表格和多维表格
 
 在“文档”页选择文件类型。示例按创建时的上海日期填入虚构数据，只在员工主动创建时生成。新文件默认私有。需要 @ 同事时，在“文档权限”中给对方查看或更高权限。
@@ -154,7 +189,7 @@ bun --no-env-file apps/web/superchat/build.ts
 bun --no-env-file apps/server/scripts/superchat-verify.ts --channel msedge --out ../superchat-verification
 ```
 
-浏览器测试使用临时数据库和临时账号，需要本机已安装对应浏览器。`--channel` 可指定 `chrome` 或 `msedge`。`--case` 可按 `layout`、`roundtrip`、`writing`、`continuous`、`chat`、`approval`、`device`、`accounts`、`model`、`sync`、`sheets`、`direct`、`markdown` 分组。默认执行全部。测试的连接器真实配对并启动测试进程，测试不需要个人凭据。输出目录中有 `report.json` 和截图。用 `bun --no-env-file apps/server/scripts/superchat-storage.ts --source <ZIP文件路径>` 可以单独执行真实磁盘验收。该脚本仅在临时目录中初始化样例、校验源码下载、重启服务、恢复停服备份并核对权限和数据。架构见 [决策记录](docs/adr/0348-superchat-enterprise-collaboration.md)。
+浏览器测试使用临时数据库和临时账号，需要本机已安装对应浏览器。`--channel` 可指定 `chrome` 或 `msedge`。`--case` 可按 `layout`、`roundtrip`、`writing`、`continuous`、`chat`、`approval`、`device`、`accounts`、`model`、`sync`、`sheets`、`direct`、`markdown`、`links` 分组。默认执行全部。测试的连接器真实配对并启动测试进程，测试不需要个人凭据。输出目录中有 `report.json` 和截图。用 `bun --no-env-file apps/server/scripts/superchat-storage.ts --source <ZIP文件路径>` 可以单独执行真实磁盘验收。该脚本仅在临时目录中初始化样例、校验源码下载、重启服务、恢复停服备份并核对权限和数据。架构见 [决策记录](docs/adr/0348-superchat-enterprise-collaboration.md)。
 
 ## 交付边界与署名
 

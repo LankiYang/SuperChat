@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Chats } from "./chat";
+import { DocumentLinks, PersonalKeys } from "./doc-sharing";
 import { ManualComment, NewFile, Share, Threads, Versions, Write } from "./filePanels";
 import { AskFile, GridDialog } from "./gridDialogs";
 import { ModelSettings } from "./modelSettings";
@@ -251,6 +252,10 @@ export function Modals() {
       return file ? <AskFile doc={file} input={m} /> : null;
     case "write":
       return file ? <Write key={file.id} doc={file} /> : null;
+    case "personalKeys":
+      return <PersonalKeys />;
+    case "links":
+      return file?.kind === "document" ? <DocumentLinks key={file.id} doc={file} /> : null;
     case "share":
       return file ? <Share doc={file} /> : null;
     case "history":

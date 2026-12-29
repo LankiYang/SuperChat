@@ -20,7 +20,7 @@ const allowed = [
   /^apps\/server\/(?:superchat-agent\.mjs|scripts\/superchat(?:-source|-verify|-storage|-release)?\.ts)$/,
   /^apps\/server\/(?:src\/superchat\/[a-z-]+|test\/superchat-[a-z-]+(?:\.test)?)\.ts$/,
   /^apps\/web\/superchat\/(?:[A-Za-z0-9-]+\.(?:jsx?|tsx?|mjs|html)|tsconfig\.json|assets\/[\w-]+\.svg|styles\/[\w-]+\.css|verification\/[\w-]+\.mjs)$/,
-  /^packages\/db\/(?:migrations\/(?:0557_superchat_collaboration\.sql|meta\/(?:0557_snapshot|_journal)\.json)|src\/schema\/(?:superchat|index)\.ts)$/,
+  /^packages\/db\/(?:migrations\/(?:0557_superchat_collaboration\.sql|0558_superchat_document_access\.sql|meta\/(?:055[78]_snapshot|_journal)\.json)|src\/schema\/(?:superchat|index)\.ts)$/,
 ];
 const required = [
   "LICENSE",
@@ -31,6 +31,7 @@ const required = [
   "apps/server/scripts/superchat-release.ts",
   "apps/web/superchat/app.tsx",
   "packages/db/migrations/0557_superchat_collaboration.sql",
+  "packages/db/migrations/0558_superchat_document_access.sql",
 ];
 await mkdir(dirname(output), { recursive: true, mode: 0o700 });
 const scratch = await mkdtemp(join(dirname(output), ".sc-source-"));

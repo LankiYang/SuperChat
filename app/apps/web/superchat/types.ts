@@ -59,6 +59,7 @@ export type SelectionRange = Position & { expected: string; through?: string };
 export type AgentCursor = { kind: Kind; version: number; block: string; offset: number; length: number };
 export type Peer = { id: string; block?: string; offset?: number };
 export type Thread = {
+  externalName?: string | null;
   id: string;
   kind?: Kind;
   body: string;
@@ -76,6 +77,7 @@ export type Thread = {
   createdAt: string;
 };
 export type Change = {
+  externalName?: string | null;
   id: string;
   kind?: Kind;
   userId: string;
@@ -98,6 +100,7 @@ export type Line = {
   styles?: InlineStyle[];
 };
 export type Doc = FileInfo & {
+  publicRead?: boolean;
   book?: GridBook;
   lines: Line[];
   comments: Thread[];
@@ -214,6 +217,8 @@ export type Modal =
         | "search"
         | "admin"
         | "newRoom"
+        | "links"
+        | "personalKeys"
         | "share"
         | "about"
         | "appearance"

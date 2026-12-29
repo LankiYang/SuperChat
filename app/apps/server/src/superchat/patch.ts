@@ -276,7 +276,7 @@ export function checkVersion(f: FileRow, patch: Patch) {
   if (f.version !== patch.base)
     throw new Problem(409, "文档已有新版本，本次改动未写入。请基于最新内容重新检查。", "conflict");
 }
-export function writePatch(doc: Doc, file: FileRow, patch: Patch) {
+export function writePatch(doc: Doc, file: FileRow, patch: Patch, applyText: typeof editLine = editLine) {
   checkVersion(file, patch);
   const base = linesOf(doc, file.order);
   const next = projected(base, patch);
@@ -285,7 +285,7 @@ export function writePatch(doc: Doc, file: FileRow, patch: Patch) {
       if (before && (!after || before.heading !== after.heading)) removeLine(doc, before.id);
       if (after && (!before || before.heading !== after.heading)) insertLine(doc, after);
       if (before && after && before.heading === after.heading) {
-        if (before.text !== after.text) editLine(doc, after.id, after.text);
+        if (before.text !== after.text) applyText(doc, after.id, after.text);
         if (shape(before) !== shape(after)) formatBlock(doc, after.id, after.level ?? 0, after.list);
       }
     }

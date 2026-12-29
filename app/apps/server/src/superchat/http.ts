@@ -25,6 +25,18 @@ import {
   unique,
   userKey,
 } from "./core";
+import {
+  bearerPattern,
+  fileLink,
+  issueKey,
+  keyInput,
+  listKeys,
+  publicDocument,
+  revokeKey,
+  withKey,
+} from "./document-access";
+import { documentAPI, writeInput } from "./document-api";
+import { instructions, readPage, teamPage, unavailablePage } from "./document-pages";
 import { allow, createFile, editFile, editInput, fullFile, newFile, share, shareInput, viewFile } from "./documents";
 import { events } from "./events";
 import { history, send } from "./messages";
@@ -106,7 +118,10 @@ export function createHTTP(opts: Options) {
     if (from && from !== origin) throw new Problem(403, "请求来源无效");
     if (c.req.method === "POST") {
       if (!allowedType.test(c.req.header("content-type") ?? "")) throw new Problem(400, "请使用 JSON");
-      if (c.req.path !== "/bridge/pair" && from !== origin) throw new Problem(403, "请求来源无效");
+      const external =
+        /^\/api\/v1\/documents\/[0-9a-f-]{36}$/iu.test(c.req.path) &&
+        bearerPattern.test(c.req.header("Authorization") ?? "");
+      if (c.req.path !== "/bridge/pair" && from !== origin && !external) throw new Problem(403, "请求来源无效");
     }
     await next();
   });
@@ -143,6 +158,52 @@ export function createHTTP(opts: Options) {
       throw new Problem(429, "配对过于频繁");
     return c.json(await devices.exchange(await body(c, exchangeInput)));
   });
+  app.on(["GET", "POST"], "/api/v1/documents/:id", async (c) => {
+    const file = id.parse(c.req.param("id"));
+    if (new URL(c.req.url).search) throw new Problem(400, "API 不接受查询参数，请在请求头中传递密钥");
+    if (!(await limiter.consume("document-api", { limit: 1200, windowMs: 60000 })).allowed)
+      throw new Problem(429, "访问过于频繁");
+    try {
+      const input = c.req.method === "POST" ? await body(c, writeInput) : undefined;
+      const { orgId, result } = await withKey(db, c.req.header("Authorization"), async (tx, a, key) => {
+        if (!(await limiter.consume(`document-api:${a.userId}`, { limit: 180, windowMs: 60000 })).allowed)
+          throw new Problem(429, "访问过于频繁");
+        return { orgId: a.orgId, result: await documentAPI(tx, a, key, file, input) };
+      });
+      if (result.users) pub({ orgId, scope: "file", file, users: result.users });
+      if (result.recipientId) pub({ orgId, scope: "notify", users: [result.recipientId] });
+      return c.json(result.data);
+    } catch (e) {
+      if (e instanceof Problem && e.status === 401) c.header("WWW-Authenticate", 'Bearer realm="SuperChat documents"');
+      throw e;
+    }
+  });
+  app.on("GET", ["/s/:code", "/s/:code/agent", "/s/:code/agent.md"], async (c) => {
+    c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+    if (!(await limiter.consume("document-links", { limit: 1500, windowMs: 60000 })).allowed)
+      throw new Problem(429, "访问过于频繁");
+    const code = c.req.param("code");
+    try {
+      const file = await publicDocument(db, code);
+      const base = `${origin}/s/${code}`;
+      const guide = c.req.path.endsWith("/agent");
+      if (guide || c.req.path.endsWith("/agent.md") || c.req.header("Accept")?.includes("text/markdown"))
+        return instructions(c, origin, base, file.id, !guide);
+      return c.html(readPage(c, base, file));
+    } catch (e) {
+      if (e instanceof Problem && e.status === 404) return c.html(unavailablePage(), 404);
+      throw e;
+    }
+  });
+  app.on("GET", ["/d/:id", "/d/:id/", "/d/:id/agent", "/d/:id/agent.md"], async (c) => {
+    const file = id.parse(c.req.param("id"));
+    const base = `${origin}/d/${file}`;
+    const guide = c.req.path.endsWith("/agent");
+    if (guide || c.req.path.endsWith("/agent.md") || c.req.header("Accept")?.includes("text/markdown"))
+      return instructions(c, origin, base, file, !guide);
+    const html = await Bun.file(join(opts.root, "index.html")).text();
+    return c.html(teamPage(c, base, html));
+  });
   app.post("/api/login", async (c) => {
     const input = await body(c, z.object({ login: loginName, password: z.string().min(1).max(120) }));
     const key = `login:${input.login}`;
@@ -177,6 +238,29 @@ export function createHTTP(opts: Options) {
     if (a.mustChange) return c.json({ me: a });
     const selected = managed ? await managed.state(a) : { model: opts.modelName ?? null, modelSource: "platform" };
     return c.json({ ...(await workspace(db, a, devices.online)), ...selected });
+  });
+  app.get("/api/account/document-keys", async (c) => c.json({ keys: await listKeys(db, c.get("a")) }));
+  app.post("/api/account/document-keys", async (c) => {
+    const a = c.get("a");
+    if (!(await limiter.consume(`document-keys:${a.userId}`, { limit: 12, windowMs: 60000 })).allowed)
+      throw new Problem(429, "创建密钥过于频繁");
+    return c.json(await issueKey(db, a, await body(c, keyInput)), 201);
+  });
+  app.post("/api/account/document-keys/:id/revoke", async (c) => {
+    await revokeKey(db, c.get("a"), id.parse(c.req.param("id")));
+    return c.json({ ok: true });
+  });
+  app.get("/api/files/:id/link", async (c) => {
+    const { code } = await fileLink(db, c.get("a"), id.parse(c.req.param("id")));
+    return c.json({ code });
+  });
+  app.post("/api/files/:id/link", async (c) => {
+    const a = c.get("a"),
+      file = id.parse(c.req.param("id"));
+    const { enabled } = await body(c, z.strictObject({ enabled: z.boolean() }));
+    const { code, users } = await fileLink(db, a, file, enabled);
+    pub({ orgId: a.orgId, scope: "file", file, users });
+    return c.json({ code });
   });
   app.post("/api/account/password", async (c) => {
     const input = await body(c, z.object({ old: z.string().max(120), password }));

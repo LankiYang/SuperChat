@@ -46,6 +46,7 @@ export function Settings() {
         <div>
           {me.admin && <Setting title="员工管理" icon="members" onClick={() => s.modal({ type: "admin" })} />}
           <Setting title="我的助手" icon="sparkle" onClick={() => s.section("tools")} />
+          <Setting title="个人 API 密钥" icon="key" onClick={() => s.modal({ type: "personalKeys" })} />
           <Setting title="外观与配色" icon="fillColor" onClick={() => s.modal({ type: "appearance" })} />
           <Setting title="修改密码" icon="lock" onClick={() => s.modal({ type: "password" })} />
           <Setting

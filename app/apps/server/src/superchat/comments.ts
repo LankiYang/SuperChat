@@ -62,66 +62,75 @@ export async function alert(tx: Executor, n: Note) {
     .onConflictDoNothing();
 }
 export async function addComment(db: Database, a: Actor, fileId: string, input: z.infer<typeof commentInput>) {
-  return db.transaction(async (tx) => {
-    const file = await fullFile(tx, a, fileId, true);
-    allow(file, a.userId, "comment");
-    let anchor: t.ScAnchor | undefined;
-    let recipientId = input.recipientId;
-    if (input.parentId) {
-      const [thread] = await tx
-        .select()
-        .from(t.scComments)
-        .where(
-          and(
-            eq(t.scComments.orgId, a.orgId),
-            eq(t.scComments.fileId, fileId),
-            eq(t.scComments.id, input.parentId),
-            isNull(t.scComments.parentId),
-          ),
-        );
-      if (!thread) throw new Problem(404, "找不到这条讨论");
-      if (thread.resolved) throw new Problem(409, "这条讨论已解决，请先重新打开");
-      const other = thread.userId !== a.userId ? thread.userId : thread.recipientId;
-      if (!recipientId && other && other !== a.userId && (await accessible(tx, a.orgId, file, other)))
-        recipientId = other;
-    } else {
-      const r = requireValue(input.range, "请选择一段原文", 400);
-      const doc = unpack(file.state);
-      try {
-        if (file.kind !== "document") {
-          const book = gridBook(doc);
-          const cell = gridTarget(book, r.block);
-          if (!cell || r.through || r.text !== r.expected || r.offset !== 0) throw new Problem(409, "请选择完整单元格");
-          anchor = gridAnchor(book, cell.sheet.name, cell.cell, r.expected);
-        } else {
-          anchor = noteAnchor(doc, file.order, r);
-        }
-      } finally {
-        doc.destroy();
+  return db.transaction((tx) => addCommentIn(tx, a, fileId, input));
+}
+export async function addCommentIn(
+  tx: Executor,
+  a: Actor,
+  fileId: string,
+  input: z.infer<typeof commentInput>,
+  externalName?: string,
+) {
+  const file = await fullFile(tx, a, fileId, true);
+  allow(file, a.userId, "comment");
+  let anchor: t.ScAnchor | undefined;
+  let recipientId = input.recipientId;
+  if (input.parentId) {
+    const [thread] = await tx
+      .select()
+      .from(t.scComments)
+      .where(
+        and(
+          eq(t.scComments.orgId, a.orgId),
+          eq(t.scComments.fileId, fileId),
+          eq(t.scComments.id, input.parentId),
+          isNull(t.scComments.parentId),
+        ),
+      );
+    if (!thread) throw new Problem(404, "找不到这条讨论");
+    if (thread.resolved) throw new Problem(409, "这条讨论已解决，请先重新打开");
+    const other = thread.userId !== a.userId ? thread.userId : thread.recipientId;
+    if (!recipientId && other && other !== a.userId && (await accessible(tx, a.orgId, file, other)))
+      recipientId = other;
+  } else {
+    const r = requireValue(input.range, "请选择一段原文", 400);
+    const doc = unpack(file.state);
+    try {
+      if (file.kind !== "document") {
+        const book = gridBook(doc);
+        const cell = gridTarget(book, r.block);
+        if (!cell || r.through || r.text !== r.expected || r.offset !== 0) throw new Problem(409, "请选择完整单元格");
+        anchor = gridAnchor(book, cell.sheet.name, cell.cell, r.expected);
+      } else {
+        anchor = noteAnchor(doc, file.order, r);
       }
+    } finally {
+      doc.destroy();
     }
-    if (recipientId) await checkRecipient(tx, a.orgId, file, recipientId);
-    const [row] = await tx
-      .insert(t.scComments)
-      .values({
-        id: uuid(),
-        orgId: a.orgId,
-        fileId,
-        userId: a.userId,
-        parentId: input.parentId,
-        body: input.body,
-        recipientId,
-        anchor,
-      })
-      .returning();
-    const note = requireValue(row);
-    await alert(tx, note);
-    await audit(tx, a, input.parentId ? "file.reply" : "file.comment", "document", fileId, {
-      comment: note.id,
+  }
+  if (recipientId) await checkRecipient(tx, a.orgId, file, recipientId);
+  const [row] = await tx
+    .insert(t.scComments)
+    .values({
+      id: uuid(),
+      orgId: a.orgId,
+      fileId,
+      userId: a.userId,
+      parentId: input.parentId,
+      externalName,
+      body: input.body,
       recipientId,
-    });
-    return { id: note.id, users: audience(file), recipientId };
+      anchor,
+    })
+    .returning();
+  const note = requireValue(row);
+  await alert(tx, note);
+  await audit(tx, a, input.parentId ? "file.reply" : "file.comment", "document", fileId, {
+    comment: note.id,
+    externalName,
+    recipientId,
   });
+  return { id: note.id, users: audience(file), recipientId };
 }
 export async function resolveThread(db: Database, a: Actor, fileId: string, id: string, resolved: boolean) {
   return db.transaction(async (tx) => {

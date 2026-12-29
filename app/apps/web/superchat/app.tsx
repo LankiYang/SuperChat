@@ -22,6 +22,7 @@ import "./styles/workbook.css";
 import "./styles/leaf.css";
 import "./styles/assistants.css";
 import "./styles/writer.css";
+import "./styles/sharing.css";
 
 function Workspace() {
   const v = useView();
@@ -47,6 +48,12 @@ function Workspace() {
     return () => window.removeEventListener("keydown", keys);
   }, []);
   const chat = v.section === "chat";
+  useEffect(() => {
+    document.title = v.file?.title && v.section === "docs" ? `${v.file.title} · 超信` : "超信 SuperChat";
+    return () => {
+      document.title = "超信 SuperChat";
+    };
+  }, [v.file?.title, v.section]);
   return (
     <div
       className={cx(

@@ -1,0 +1,302 @@
+.dochead .doc-share {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-radius: var(--radius-md);
+  min-height: var(--control-h-sm);
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
+  margin-inline-end: var(--space-1);
+  font-weight: 600;
+}
+.dochead .doc-share:hover {
+  background: var(--active);
+}
+.login-file,
+.link-field,
+.key-row,
+.share-body h3,
+.key-warning {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.login-file {
+  flex-wrap: wrap;
+  background: var(--tint);
+  color: var(--muted);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.login-file a {
+  margin-inline-start: auto;
+}
+.share-body section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.share-body h3,
+.key-manager h3 {
+  color: var(--strong);
+  font-size: var(--text-md);
+}
+.share-body h3 > span {
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.share-body p,
+.share-body small,
+.key-manager small {
+  color: var(--muted);
+}
+.share-body p,
+.key-warning p {
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.share-public,
+.key-warning,
+.link-status {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--soft);
+}
+.share-public:has(.link-live),
+.link-status {
+  background: var(--tint);
+}
+.link-live,
+.link-status,
+.key-warning svg {
+  color: var(--accent-ink);
+}
+.link-status {
+  font-size: var(--text-sm);
+}
+.share-public > .primary,
+.share-public > .link-field {
+  margin-top: var(--space-1);
+}
+.link-field input {
+  min-width: 0;
+  flex: 1;
+  background: var(--base);
+}
+.key-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.key-row .item-copy {
+  min-width: min(11em, 100%);
+  overflow-wrap: anywhere;
+}
+.key-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.key-warning {
+  align-items: flex-start;
+  color: var(--muted);
+}
+.key-warning svg {
+  flex: none;
+  margin-top: var(--space-1);
+}
+.issued-key {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}
+.bubble a {
+  overflow-wrap: anywhere;
+}
+/* Public, server-rendered views share the installed application's design tokens. */
+html.reader,
+html.reader body {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+.reader-top,
+.reader-brand,
+.reader-top nav,
+.reader-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.reader-top {
+  padding: var(--space-3) var(--gutter);
+  justify-content: space-between;
+  background: var(--side);
+  flex-wrap: wrap;
+}
+.reader-brand {
+  color: var(--strong);
+  font-weight: 650;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+.reader-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-md);
+  background: var(--contrast);
+  color: var(--inverse);
+  font-weight: 550;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-md);
+}
+.reader-action:hover {
+  text-decoration: none;
+  opacity: 0.9;
+}
+.reader-body {
+  margin-inline: auto;
+  width: min(100%, 55rem);
+  padding: clamp(2rem, 7vw, 5rem) var(--gutter);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  line-height: 1.8;
+  font-size: var(--text-lg);
+}
+.reader-body h1 {
+  font-size: clamp(1.6em, 4vw, 2.1em);
+  font-weight: 680;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--strong);
+}
+.reader-body h2,
+.reader-body h3,
+.reader-body h4 {
+  line-height: 1.5;
+  font-weight: 630;
+  color: var(--strong);
+  margin-block: 1.4em 0.5em;
+}
+.reader-body h2 {
+  font-size: 1.43em;
+}
+.reader-body h3 {
+  font-size: 1.22em;
+}
+.reader-body h4 {
+  font-size: 1.08em;
+}
+.reader-info {
+  margin-block: var(--space-4) var(--space-8);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.reader-info b {
+  border-radius: var(--radius-full);
+  line-height: 1.6;
+  padding: var(--space-1) var(--space-3);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.reader-line {
+  white-space: pre-wrap;
+  margin-block: var(--space-2);
+}
+.reader-line.listed {
+  display: grid;
+  grid-template-columns: 1.8em minmax(0, 1fr);
+  align-items: baseline;
+}
+.reader-line.listed .list-number {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.reader-line.depth-1 {
+  padding-inline-start: 1.4em;
+}
+.reader-line.depth-2 {
+  padding-inline-start: 2.8em;
+}
+.reader-line.depth-3 {
+  padding-inline-start: 4.2em;
+}
+.reader-line.depth-4 {
+  padding-inline-start: 5.6em;
+}
+.reader-end {
+  margin-block-start: clamp(3em, 8vw, 6em);
+  background: var(--soft);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.reader-end a {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+}
+.reader-credit {
+  margin-block-start: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.reader-guide pre {
+  margin-block: var(--space-3);
+  padding: var(--space-4);
+  background: var(--soft);
+  border-radius: var(--radius-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-md);
+}
+.reader-guide code {
+  font-family: ui-monospace, Consolas, monospace;
+}
+@media (max-width: 640px) {
+  .dochead .doc-share span {
+    display: none;
+  }
+  .dochead .doc-share {
+    min-height: var(--control-h-md);
+  }
+  .share-body .link-field {
+    flex-wrap: wrap;
+  }
+  .share-body .link-field input {
+    flex-basis: 9em;
+  }
+  .reader-top {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .reader-brand {
+    font-size: var(--text-md);
+  }
+  .reader-top nav {
+    gap: var(--space-2);
+  }
+  .reader-action {
+    padding-inline: var(--space-2);
+  }
+  .reader-info {
+    gap: var(--space-2);
+    margin-block-end: var(--space-6);
+  }
+  .reader-body {
+    font-size: var(--text-lg);
+  }
+}
+@media print {
+  .reader-top,
+  .reader-credit,
+  .reader-end {
+    display: none;
+  }
+  .reader-body {
+    width: auto;
+    padding: 0;
+  }
+}

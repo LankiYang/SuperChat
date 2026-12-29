@@ -41,6 +41,13 @@ export async function verifyContinuous({ open, close, state, request, button, na
   const info = await state(page);
   const id = info.files.find((f) => f.title === title).id;
   const url = `/files/${id}`;
+  assert.equal(new URL(page.url()).pathname, `/d/${id}`);
+  await page.goBack();
+  await body.waitFor({ state: "hidden" });
+  await page.goForward();
+  await body.waitFor();
+  assert.equal(new URL(page.url()).pathname, `/d/${id}`);
+  pass("新建文档有独立地址，浏览器后退和前进返回同一篇文档");
   const latest = () => request(page, url);
   const saved = async (texts) => {
     await wait(
@@ -135,8 +142,10 @@ export async function verifyContinuous({ open, close, state, request, button, na
   await reader.locator(".prose strong").filter({ hasText: "第一个方案" }).waitFor();
   assert.equal(await reader.locator(".paper [contenteditable=true],.writing-tools").count(), 0);
   await request(reader, `${url}/edit`, { op: "compose", version: (await latest()).version, updates: [] }, 403);
+  assert.equal(new URL(page.url()).pathname, `/d/${id}`);
   await page.reload();
-  await openFile(page);
+  await body.waitFor();
+  assert.equal(new URL(page.url()).pathname, `/d/${id}`);
   await lines.nth(2).locator("strong u").waitFor();
   await lines.first().click();
   await press("End");

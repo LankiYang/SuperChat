@@ -11,6 +11,7 @@ import { verifyContinuous } from "./verification/continuous.mjs";
 import { verifyConnection } from "./verification/device.mjs";
 import { verifyDirect } from "./verification/direct.mjs";
 import { verifyLayout } from "./verification/layout.mjs";
+import { verifyLinks } from "./verification/links.mjs";
 import { verifyMarkdown } from "./verification/markdown.mjs";
 import { verifyModel } from "./verification/model.mjs";
 import { verifySheets } from "./verification/sheets.mjs";
@@ -29,7 +30,11 @@ const button = (p, name) => p.getByRole("button", { name, exact: true });
 const nav = (p, name) => button(p.getByRole("navigation").first(), name);
 async function snap(page, name) {
   await page.waitForTimeout(180);
-  await page.screenshot({ path: join(report, `${name}.png`), animations: "disabled" });
+  await page.screenshot({
+    mask: [page.locator(".issued-key")],
+    path: join(report, `${name}.png`),
+    animations: "disabled",
+  });
 }
 function pass(name) {
   steps.push({ name, ms: Math.round(performance.now() - start) });
@@ -64,7 +69,7 @@ async function open(
   handle = "chen",
   width = 1440,
   height = 900,
-  { form = false, touch = width < 1080, temporary } = {},
+  { form = false, touch = width < 1080, temporary, documentId } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -86,10 +91,11 @@ async function open(
     return r.abort();
   });
   if (!form) await request(page, "/login", { login: handle, password: temporary ?? creds[handle] });
-  await page.goto(url, { waitUntil: "load" });
+  await page.goto(documentId ? `${url}/d/${documentId}` : url, { waitUntil: "load" });
   if (form) {
     await page.getByLabel("员工账号").waitFor();
-    await snap(page, "login");
+    if (documentId) await page.getByText("登录后打开分享文档", { exact: true }).waitFor();
+    await snap(page, documentId ? "login-document" : "login");
     await page.getByLabel("员工账号").fill(handle);
     await page.getByLabel("密码", { exact: true }).fill(temporary ?? creds[handle]);
     await button(page, "登录超信").click();
@@ -202,6 +208,7 @@ const checks = {
   sheets: verifySheets,
   direct: verifyDirect,
   markdown: verifyMarkdown,
+  links: verifyLinks,
 };
 try {
   if (suite !== "all" && !Object.hasOwn(checks, suite)) throw Error("Unknown test group");

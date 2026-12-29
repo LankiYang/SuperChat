@@ -139,6 +139,7 @@ export function StateTag({ status }: { status: Status }) {
   );
 }
 export function By({
+  externalName,
   id,
   agent,
   identity = "owner",
@@ -148,7 +149,14 @@ export function By({
   agent?: string;
   identity?: Identity;
   kind?: Kind;
+  externalName?: string | null;
 }) {
+  if (externalName)
+    return (
+      <>
+        {s.name(id)} · 外部 Agent（{externalName}）
+      </>
+    );
   if (!agent || identity === "owner") return <>{s.name(id)}</>;
   const title = s.tool(agent)?.name ?? (kind === "codex" ? "Codex" : kind === "claude" ? "Claude Code" : "智能助手");
   return (
@@ -315,11 +323,21 @@ export function FileIcon({ kind }: { kind?: "document" | "sheet" | "base" }) {
 export function Marked({ text }: { text: string }) {
   const output: ReactNode[] = [];
   let offset = 0;
-  for (const token of text.matchAll(/(?<![A-Za-z0-9._+-])@[^\s，,。!！?？、：:；;@]+|《[^》]+》/gu)) {
+  for (const token of text.matchAll(
+    /https?:\/\/[a-zA-Z0-9.\-:[\]]+\/(?:s\/[a-zA-Z0-9_-]{32}|d\/[\da-fA-F-]{36})(?![\w?/#-])|(?<![A-Za-z0-9._+-])@[^\s，,。!！?？、：:；;@]+|《[^》]+》/gu,
+  )) {
     const fragment = token[0];
     output.push(text.slice(offset, token.index));
     output.push(
-      fragment.startsWith("@") ? (
+      fragment.startsWith("http") ? (
+        fragment.startsWith(`${location.origin}/`) ? (
+          <a key={token.index} href={fragment} target="_blank" rel="noreferrer">
+            {fragment}
+          </a>
+        ) : (
+          fragment
+        )
+      ) : fragment.startsWith("@") ? (
         <span key={token.index} className="at">
           {fragment}
         </span>

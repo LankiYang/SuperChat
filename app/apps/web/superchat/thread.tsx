@@ -55,7 +55,13 @@ export function Discussion({ note, doc }: { note: Thread; doc: Doc }) {
           person={note.userId}
         />
         <b>
-          <By id={note.userId} agent={note.agentId ?? undefined} kind={note.kind} identity={note.identity} />
+          <By
+            externalName={note.externalName}
+            id={note.userId}
+            agent={note.agentId ?? undefined}
+            kind={note.kind}
+            identity={note.identity}
+          />
         </b>
         <Stamp at={note.createdAt} />
         <span className="spacer" />

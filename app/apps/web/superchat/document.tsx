@@ -138,6 +138,19 @@ function Head({ doc, task }: { doc: Doc; task?: Task }) {
         </div>
       ) : (
         <>
+          {doc.kind === "document" && (
+            <B
+              flat
+              className="doc-share"
+              title={doc.publicRead ? "已开启公开链接，拿到链接的人可以查看最新正文" : "分享文档"}
+              icon={doc.publicRead ? "globe" : "link"}
+              sm
+              aria-label="分享文档"
+              onClick={() => s.modal({ type: "links" })}
+            >
+              <span>{doc.publicRead ? "已公开" : "分享"}</span>
+            </B>
+          )}
           {doc.owner === s.data.me.userId && (
             <IB label="文档权限" icon="members" onClick={() => s.modal({ type: "share" })} />
           )}

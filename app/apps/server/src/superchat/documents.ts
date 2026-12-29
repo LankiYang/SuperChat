@@ -202,7 +202,14 @@ export async function share(tx: Executor, a: Actor, id: string, params: z.infer<
   return unique([...audience(file), userId]);
 }
 
-type Change = { block: string; before: string | null; after: string | null; agentId?: string; requestId?: string };
+type Change = {
+  block: string;
+  before: string | null;
+  after: string | null;
+  agentId?: string;
+  requestId?: string;
+  externalName?: string;
+};
 export async function save(tx: Executor, a: Actor, f: FileRow, doc: Doc, change: Change) {
   const ver = f.version + 1,
     now = new Date(),
@@ -239,6 +246,7 @@ export async function save(tx: Executor, a: Actor, f: FileRow, doc: Doc, change:
   await tx.insert(t.scChanges).values({ orgId: a.orgId, fileId: f.id, userId: a.userId, ...change, version: ver });
   await audit(tx, a, "file.edit", "document", f.id, {
     agentId: change.agentId,
+    externalName: change.externalName,
     requestId: change.requestId,
     version: ver,
     block: change.block,
@@ -379,9 +387,22 @@ export async function viewFile(db: Database, a: Actor, id: string) {
           : [],
       );
       const book = f.kind !== "document" ? gridBook(doc) : undefined;
+      const [published] = book
+        ? []
+        : await tx
+            .select({ file: t.scPublicDocuments.fileId })
+            .from(t.scPublicDocuments)
+            .where(
+              and(
+                eq(t.scPublicDocuments.orgId, a.orgId),
+                eq(t.scPublicDocuments.fileId, id),
+                eq(t.scPublicDocuments.userId, f.owner),
+              ),
+            );
       const access = f.owner === a.userId ? f.viewers.map((userId) => ({ userId, role: role(f, userId) })) : undefined;
       return {
         ...summary(f, a.userId),
+        publicRead: published ? true : undefined,
         book,
         lines: book ? [] : linesOf(doc, f.order),
         access,

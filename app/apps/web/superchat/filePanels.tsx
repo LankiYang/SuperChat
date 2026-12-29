@@ -287,7 +287,7 @@ function Version({ change: c, doc }: { change: Change; doc: Doc }) {
       <div className="toolbar wrap">
         <b>v{c.version}</b>
         <span>
-          <By id={c.userId} agent={c.agentId} kind={c.kind} identity="both" />
+          <By externalName={c.externalName} id={c.userId} agent={c.agentId} kind={c.kind} identity="both" />
         </span>
         <span className="spacer" />
         <Stamp at={c.createdAt} full />

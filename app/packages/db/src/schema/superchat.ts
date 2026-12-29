@@ -116,6 +116,37 @@ export const scFiles = pgTable(
   (t) => [index("sc_file_space").on(t.orgId, t.space)],
 );
 
+// The link is intentionally shareable. A personal API credential is never part
+// of it. Personal keys are stored as digests and always checked against today's file ACL.
+export const scPublicDocuments = pgTable(
+  "sc_public_documents",
+  {
+    fileId: file().primaryKey(),
+    orgId: tenant(),
+    userId: person(),
+    code: text().notNull(),
+    createdAt: time(),
+  },
+  (t) => [uniqueIndex("sc_public_document_code").on(t.code), index("sc_public_document_owner").on(t.orgId, t.userId)],
+);
+
+export const scPersonalKeys = pgTable(
+  "sc_personal_keys",
+  {
+    id: id(),
+    orgId: tenant(),
+    userId: person(),
+    access: text().$type<"read" | "edit">().notNull(),
+    label: text().notNull(),
+    tokenHash: text().notNull(),
+    createdAt: time(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    lastUsedAt: timestamp({ withTimezone: true }),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [uniqueIndex("sc_personal_key_hash").on(t.tokenHash), index("sc_personal_key_owner").on(t.orgId, t.userId)],
+);
+
 export type ScAnchor = { block: string; text: string; start: Record<string, unknown>; end: Record<string, unknown> };
 export type ScIntent = {
   title?: string;
@@ -236,6 +267,7 @@ export const scChanges = pgTable(
     orgId: tenant(),
     fileId: file(),
     userId: person(),
+    externalName: text(),
     agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     requestId: uuid(),
     block: text().notNull(),
@@ -257,6 +289,7 @@ export const scComments = pgTable(
     orgId: tenant(),
     fileId: file(),
     userId: person(),
+    externalName: text(),
     parentId: uuid(),
     agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     requestId: uuid(),

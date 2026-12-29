@@ -3592,6 +3592,13 @@
       "when": 1798467714655,
       "tag": "0557_superchat_collaboration",
       "breakpoints": true
+    },
+    {
+      "idx": 558,
+      "version": "7",
+      "when": 1798553953624,
+      "tag": "0558_superchat_document_access",
+      "breakpoints": true
     }
   ]
 }

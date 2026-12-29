@@ -1,6 +1,6 @@
 import { createMemoryRateLimiter, createPostgresRateLimiter } from "@agenteschat/adapters";
 import type { Config } from "@agenteschat/config";
-import { and, type Database, type DatabaseHandle, type Executor, eq, ne, schema as t } from "@agenteschat/db";
+import { and, type Database, type DatabaseHandle, type Executor, eq, isNull, ne, schema as t } from "@agenteschat/db";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import type { z } from "zod";
 import { createAuth } from "../auth";
@@ -154,6 +154,19 @@ export async function setEmployee(db: Database, a: Actor, userId: string, enable
     requireValue(row);
     if (!enabled) {
       await tx.delete(t.sessions).where(eq(t.sessions.userId, userId));
+      await tx
+        .update(t.scPersonalKeys)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(t.scPersonalKeys.orgId, a.orgId),
+            eq(t.scPersonalKeys.userId, userId),
+            isNull(t.scPersonalKeys.revokedAt),
+          ),
+        );
+      await tx
+        .delete(t.scPublicDocuments)
+        .where(and(eq(t.scPublicDocuments.orgId, a.orgId), eq(t.scPublicDocuments.userId, userId)));
       await tx
         .update(t.scAssistants)
         .set({ pairHash: null, pairUntil: null, deviceHash: null, pairedAt: null, deviceName: null })

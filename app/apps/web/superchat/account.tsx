@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Cover from "./Cover";
+import { documentRoute, guideURL } from "./doc-links";
 import { api, session as s, useView } from "./session";
 import { basedOn } from "./types";
 import { B, Brand, I, Input, Locked, Spinner } from "./ui";
@@ -85,6 +86,7 @@ export function PasswordForm({ first = false }: { first?: boolean }) {
   );
 }
 export function Account() {
+  const linked = documentRoute();
   const v = useView();
   const [login, setLogin] = useState(""),
     [password, setPassword] = useState("");
@@ -106,6 +108,15 @@ export function Account() {
               超信 <span>SuperChat</span>
             </h1>
           </div>
+          {linked && (
+            <div className="login-file">
+              <I name="document" size={16} />
+              <span>登录后打开分享文档</span>
+              <a href={guideURL(linked)} target="_blank" rel="noreferrer">
+                Agent 使用指南
+              </a>
+            </div>
+          )}
           <Locked when={v.busy}>
             {v.stage === "password" ? (
               <div className="stack">

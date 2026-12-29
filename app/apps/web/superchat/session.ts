@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { address, documentRoute } from "./doc-links";
 import type {
   AgentCursor,
   Decision,
@@ -178,7 +179,8 @@ class Session {
   job = (id?: string) => this.v.messages.find((m) => m.request?.id === id)?.request;
   modal = (modal?: Modal) => {
     const show = () => this.set({ modal, error: undefined, toast: undefined });
-    if (modal && ["comment", "askFile", "write", "history", "share"].includes(modal.type)) this.afterWriting(show);
+    if (modal && ["comment", "askFile", "write", "history", "share", "links"].includes(modal.type))
+      this.afterWriting(show);
     else show();
   };
   note = (toast: string) => {
@@ -307,6 +309,27 @@ class Session {
   mount() {
     if (this.mounted) return;
     this.mounted = true;
+    window.addEventListener("popstate", () => {
+      if (this.v.stage !== "ready") return;
+      const id = documentRoute();
+      const open = () => {
+        if (id) this.visit(id);
+        else if (this.v.fileId) this.clearFile();
+      };
+      const writer = this.writer;
+      if (!writer?.dirty) {
+        open();
+        return;
+      }
+      void writer.flush().then((ok) => {
+        if (writer !== this.writer) return;
+        if (ok && !writer.dirty) open();
+        else {
+          address(this.v.fileId, true);
+          this.note("正文尚未保存，已留在当前文档");
+        }
+      });
+    });
     void this.refresh();
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
@@ -359,6 +382,23 @@ class Session {
       }
     }, 85);
   }
+  private visit(id: string) {
+    this.autoPreview = undefined;
+    this.set({ section: "docs", list: false, modal: undefined });
+    if (!this.v.state?.files.some((f) => f.id === id)) {
+      this.fileSeq++;
+      this.set({
+        file: undefined,
+        fileId: id,
+        fileError: "无法访问此文档，请联系文档所有者确认权限",
+        full: true,
+        peers: [],
+        agentCursor: undefined,
+      });
+      return;
+    }
+    this.openFile(id, { full: true });
+  }
   async refresh() {
     const seq = ++this.sequence;
     try {
@@ -375,17 +415,19 @@ class Session {
       const fresh = this.v.stage !== "ready";
       const vanished = !!this.v.room && !data.rooms.some((r) => r.id === this.v.room);
       this.set({ stage: "ready", state: data, me: data.me });
-      if (this.v.fileId && !data.files.some((f) => f.id === this.v.fileId)) {
+      if (this.v.fileId && !this.v.fileError && !data.files.some((f) => f.id === this.v.fileId)) {
         this.clearFile();
         this.modal();
         this.note("文档权限已变更，无法继续访问");
       }
+      const link = fresh ? documentRoute() : undefined;
+      if (link) this.visit(link);
       if (fresh || vanished || (!this.v.room && data.rooms.length)) {
         this.startSocket();
         const room = data.rooms[0];
         this.set({ room: room?.id, messages: [], list: !room, loading: !!room });
         if (room) {
-          if (fresh) this.autoPreview = room.id;
+          if (fresh && !link) this.autoPreview = room.id;
           await this.messages();
         }
       }
@@ -583,6 +625,12 @@ class Session {
       const doc = await api<Doc>(`/files/${id}`);
       if (this.fileSeq !== seq || id !== this.v.fileId) return;
       const fresh = this.v.file?.id !== id;
+      // A just-created file may not have reached the workspace list yet.
+      // Only navigate after this particular document has passed authorization.
+      if (fresh && this.v.section === "docs" && !this.v.preview) {
+        if (doc.kind === "document") address(id);
+        else address();
+      }
       this.set({ file: doc, fileError: undefined });
       if (fresh) this.cursor();
     } catch (e) {
@@ -602,6 +650,7 @@ class Session {
       this.afterWriting(() => this.openFile(id, options));
       return;
     }
+    if (this.v.section !== "docs" && documentRoute()) address();
     const same = id === this.v.file?.id;
     this.set({
       fileId: id,
@@ -621,6 +670,7 @@ class Session {
   };
   closeFile = () => this.afterWriting(() => this.clearFile());
   private clearFile() {
+    address();
     this.writer = undefined;
     this.fileSeq++;
     this.sentPreview = undefined;
