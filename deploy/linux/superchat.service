@@ -1,0 +1,38 @@
+[Unit]
+Description=SuperChat team collaboration
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=superchat
+Group=superchat
+WorkingDirectory=/opt/superchat/current
+EnvironmentFile=/etc/superchat/runtime.env
+Environment=HOME=/var/lib/superchat
+UMask=0077
+ExecStartPre=/usr/bin/sha256sum --quiet --check SHA256SUMS
+ExecStart=/opt/superchat/bin/bun --no-env-file app/dist/main.js --configured --data /var/lib/superchat --web web --source SuperChat-source.zip
+Restart=on-failure
+RestartSec=8
+TimeoutStopSec=75
+KillSignal=SIGTERM
+StateDirectory=superchat
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

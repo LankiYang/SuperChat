@@ -1,0 +1,32 @@
+.work/
+node_modules/
+*.local
+.env
+.env.*
+!.env.example
+~$*
+
+# The Git repository ships the application and portable deployment kit.
+# Design materials, operator notes and workstation helpers stay local.
+/docs/
+/prototype/
+/*.cmd
+/使用超信.md
+/deploy/README.md
+/deploy/宁波部署记录.md
+/deploy/verify/
+/deploy/*.tar.gz
+/deploy/*.zip
+/deploy/*.wasm
+/deploy/linux/__pycache__/
+/release/
+**/首次登录.txt
+**/server.secret
+**/runtime.env
+**/SuperChat-source.zip
+*.dump
+*.key
+*.pfx
+*.pem
+*.pyc
+__pycache__/

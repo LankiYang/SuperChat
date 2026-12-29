@@ -1,0 +1,4 @@
+/deploy/linux/* text eol=lf
+/deploy/SHA256SUMS text eol=lf
+/deploy/*.md text eol=lf
+/README.md text eol=lf

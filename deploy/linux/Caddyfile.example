@@ -1,0 +1,11 @@
+# Add only this site to the existing Caddy configuration. Replace the example host after DNS verification.
+chat.example.com {
+    encode zstd gzip
+    header {
+        -Server
+        X-Robots-Tag "noindex, nofollow, noarchive"
+    }
+    reverse_proxy 127.0.0.1:3206 {
+        stream_close_delay 2m
+    }
+}
