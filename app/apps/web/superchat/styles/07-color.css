@@ -548,7 +548,6 @@
 .searchinput:focus-within,
 form input:focus,
 form textarea:focus,
-.editing textarea:focus,
 .newcomment textarea:focus {
   border-color: var(--accent-hi);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent);

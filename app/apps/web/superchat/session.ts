@@ -141,6 +141,26 @@ class Session {
   private autoPreview?: string;
   private mounted = false;
   private recentCursor = 0;
+  writer?: {
+    readonly dirty: boolean;
+    flush: () => Promise<boolean>;
+    selectedText: () => string | undefined;
+    clearSelection: () => void;
+  };
+
+  // Save visible text before navigating or asking an assistant to read it.
+  afterWriting = (work: () => void) => {
+    const writer = this.writer;
+    if (!writer?.dirty) {
+      work();
+      return;
+    }
+    void writer.flush().then((ok) => {
+      if (writer !== this.writer) return;
+      if (ok && !writer.dirty) work();
+      else this.note("正文尚未保存，请先处理文档中的提示");
+    });
+  };
 
   get data() {
     if (!this.v.state) throw new Error("请先登录超信");
@@ -156,7 +176,11 @@ class Session {
   name = (who?: string) => this.person(who)?.name ?? "已停用的同事";
   tool = (id?: string) => this.v.state?.tools.find((t) => t.id === id);
   job = (id?: string) => this.v.messages.find((m) => m.request?.id === id)?.request;
-  modal = (modal?: Modal) => this.set({ modal, error: undefined, toast: undefined });
+  modal = (modal?: Modal) => {
+    const show = () => this.set({ modal, error: undefined, toast: undefined });
+    if (modal && ["comment", "askFile", "write", "history", "share"].includes(modal.type)) this.afterWriting(show);
+    else show();
+  };
   note = (toast: string) => {
     clearTimeout(this.toastTimer);
     this.set({ toast });
@@ -198,6 +222,7 @@ class Session {
     return false;
   }
   reset(error?: string) {
+    this.writer = undefined;
     this.generation++;
     this.sequence++;
     this.fileSeq++;
@@ -351,7 +376,7 @@ class Session {
       const vanished = !!this.v.room && !data.rooms.some((r) => r.id === this.v.room);
       this.set({ stage: "ready", state: data, me: data.me });
       if (this.v.fileId && !data.files.some((f) => f.id === this.v.fileId)) {
-        this.closeFile();
+        this.clearFile();
         this.modal();
         this.note("文档权限已变更，无法继续访问");
       }
@@ -378,6 +403,7 @@ class Session {
     });
   }
   logout = async () => {
+    if (this.writer?.dirty && !(await this.writer.flush())) return;
     await this.action(async () => {
       await api("/logout", {});
       this.reset();
@@ -509,14 +535,17 @@ class Session {
     this.messageTimer = window.setTimeout(() => this.set({ target: undefined }), 2200);
   }
   section = (section: Section) => {
-    this.closeFile();
-    this.set({ section, list: section === "chat" && phone(), modal: undefined });
-    if (section === "chat" && !phone()) void this.read();
+    this.afterWriting(() => {
+      this.clearFile();
+      this.set({ section, list: section === "chat" && phone(), modal: undefined });
+      if (section === "chat" && !phone()) void this.read();
+    });
   };
   async openRoom(room: string, target?: string) {
+    if (this.writer?.dirty && !(await this.writer.flush())) return;
     this.autoPreview = undefined;
     this.sentPreview = undefined;
-    this.closeFile();
+    this.clearFile();
     this.set({
       section: "chat",
       room,
@@ -559,15 +588,20 @@ class Session {
     } catch (e) {
       if (this.fileSeq !== seq || this.lost(e)) return;
       if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
-        this.closeFile();
+        this.clearFile();
         this.modal();
         this.note(errText(e));
         return;
       }
-      this.set({ fileError: errText(e) });
+      if (this.v.file && this.writer) this.note(errText(e));
+      else this.set({ fileError: errText(e) });
     }
   }
   openFile = (id: string, options: { thread?: string; preview?: string; block?: string; full?: boolean } = {}) => {
+    if (this.writer?.dirty) {
+      this.afterWriting(() => this.openFile(id, options));
+      return;
+    }
     const same = id === this.v.file?.id;
     this.set({
       fileId: id,
@@ -585,7 +619,9 @@ class Session {
     });
     void this.document();
   };
-  closeFile = () => {
+  closeFile = () => this.afterWriting(() => this.clearFile());
+  private clearFile() {
+    this.writer = undefined;
     this.fileSeq++;
     this.sentPreview = undefined;
     this.set({
@@ -600,8 +636,9 @@ class Session {
       fileError: undefined,
     });
     this.cursor();
-  };
+  }
   async edit(data: unknown, stay = false) {
+    if (this.writer?.dirty && !(await this.writer.flush())) return;
     const id = this.v.fileId;
     if (!id) return;
     const result = await api<{ block: string }>(`/files/${id}/edit`, data);
@@ -613,6 +650,7 @@ class Session {
     const file = this.v.fileId;
     if (!file) return;
     const result = await api<{ id: string }>(`/files/${file}/comments`, data);
+    if (!thread && this.v.fileId === file) this.writer?.clearSelection();
     await this.document();
     if (this.v.fileId === file) this.set({ thread: thread ?? result.id, attention: this.v.attention + 1 });
   }
@@ -631,6 +669,7 @@ class Session {
       this.set({ drafts: { ...this.v.drafts, [this.v.room]: { ...this.draft, clientId: undefined, ...patch } } });
   };
   async send() {
+    if (this.writer?.dirty && !(await this.writer.flush())) return;
     const room = this.v.room,
       draft = this.draft,
       text = draft.text.trim();
@@ -657,6 +696,7 @@ class Session {
     });
   }
   async askFile(fileId: string, assistantId: string, text: string, clientId: string, selection?: string) {
+    if (this.writer?.dirty && !(await this.writer.flush())) return;
     const stamp = this.generation;
     const { id } = await api<{ id: string }>("/rooms", { assistantId });
     if (stamp !== this.generation || this.v.fileId !== fileId) return;
@@ -694,6 +734,7 @@ class Session {
   }
   request(job: Task, op: Decision, choice?: string) {
     return this.action(async () => {
+      if (this.writer?.dirty && !(await this.writer.flush())) return;
       await api(`/requests/${job.id}`, { op, choice, revision: job.revision });
       if (this.v.modal?.type === "details") this.modal();
       if (op === "choose" || op === "recheck") this.sentPreview = job.id;

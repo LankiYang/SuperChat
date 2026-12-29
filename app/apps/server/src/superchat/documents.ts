@@ -14,7 +14,9 @@ import {
 import { gridTarget, type SuperFileKind } from "@agenteschat/live/spreadsheet";
 import type { Doc } from "yjs";
 import { z } from "zod";
+import { compose, composeInput } from "./compose";
 import { type Actor, actorFor, audit, type FileRole, Problem, roleInput, unique, userKey, uuid } from "./core";
+import { notePosition } from "./note-ranges";
 import { applyGrid, findSheet, gridConflict, gridInput } from "./sheet-edits";
 import {
   addLine,
@@ -23,7 +25,6 @@ import {
   initial,
   type Line,
   linesOf,
-  locate,
   markdownLine,
   pack,
   removeLine,
@@ -44,6 +45,7 @@ export const newFile = z.object({
 });
 export const editInput = z.discriminatedUnion("op", [
   gridInput,
+  composeInput,
   z.object({ op: z.literal("edit"), id: block, expected: para, text: para }),
   z.object({ op: z.literal("delete"), id: block, expected: para }),
   z.object({ op: z.literal("insert"), after: block.optional(), text: para }),
@@ -285,6 +287,11 @@ export async function editFile(db: Database, a: Actor, id: string, input: z.infe
       }
       if (f.kind !== "document" && input.op !== "rename") throw new Problem(400, "请使用表格操作");
       const lines = f.kind === "document" ? linesOf(doc, f.order) : [];
+      if (input.op === "compose") {
+        const batch = await compose(tx, a.orgId, f, doc, lines, input);
+        const version = batch ? await save(tx, a, f, doc, batch) : f.version;
+        return { id, block: batch?.block ?? f.order[0], version, users: audience(f) };
+      }
       if (input.op === "rename") {
         if (f.title !== input.expected) conflict();
         change = { block: "$title", before: f.title, after: input.title };
@@ -381,8 +388,7 @@ export async function viewFile(db: Database, a: Actor, id: string) {
         comments: notes.map(({ orgId, anchor, ...note }) => ({
           ...note,
           kind: note.agentId ? kinds.get(note.agentId) : undefined,
-          position: book ? gridPosition(book, anchor) : locate(doc, anchor),
-          quote: anchor?.text,
+          ...(book ? { position: gridPosition(book, anchor), quote: anchor?.text } : notePosition(doc, anchor)),
         })),
         changes: changes.map(({ orgId, ...row }) => ({
           ...row,

@@ -2,7 +2,7 @@ import type { SuperFileKind } from "@agenteschat/live/spreadsheet";
 import { useState } from "react";
 import { ApiError, api, session as s } from "./session";
 import { focusThread } from "./thread";
-import { type Change, type Doc, fileKinds, type Line, type Modal, type Person, type Role, roles } from "./types";
+import { type Change, type Doc, fileKinds, type Modal, type Person, type Role, roles } from "./types";
 import { Actions, Avatar, B, By, cx, Empty, I, Input, Panel, Search, Select, Stamp, Textarea } from "./ui";
 
 async function readUpload(f: File) {
@@ -127,14 +127,14 @@ export function NewFile({ initial = "document" }: { initial?: SuperFileKind }) {
         </label>
         {kind === "document" && (
           <label htmlFor="sc-document-initial">
-            初始内容
+            正文（可选）
             <Textarea
               id="sc-document-initial"
-              rows={7}
+              rows={3}
               value={body}
               maxLength={250000}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="每行一个段落，可用 ## 写标题、- 写列表"
+              placeholder="可以留空，创建后直接点正文写作，也可以在这里粘贴已有内容"
             />
           </label>
         )}
@@ -243,150 +243,45 @@ export function ManualComment({ input }: { input: Extract<Modal, { type: "commen
             placeholder="写下你的想法…"
           />
         </label>
-        <Actions name="发送评论" disabled={!body.trim()} />
+        {input.range.text.length > 10000 && <p className="form-error">引用文字超过一万字，请缩小选文范围。</p>}
+        <Actions name="发送评论" disabled={!body.trim() || input.range.text.length > 10000} />
       </form>
     </Panel>
   );
 }
-function adjust(doc: Doc, line: Line, level: number, list?: Line["list"]) {
-  void s.action(() => s.edit({ op: "format", id: line.id, version: doc.version, level, list }), { close: true });
-}
-export function Write({ doc, input }: { doc: Doc; input: Extract<Modal, { type: "write" }> }) {
-  const { line, rename, after } = input;
-  const [text, setText] = useState(rename ? doc.title : (line?.text ?? ""));
+export function Write({ doc }: { doc: Doc }) {
+  const [text, setText] = useState(doc.title);
   const [original] = useState(doc.title);
-  const index = line ? doc.lines.findIndex((l) => l.id === line.id) : -1;
-  const level = line?.level ?? 0;
-  const save = () =>
-    s.action(
-      async () => {
-        if (rename) await s.edit({ op: "rename", title: text, expected: original });
-        else if (line) await s.edit({ op: "edit", id: line.id, expected: line.text, text });
-        else await s.edit({ op: "insert", text, after });
-      },
-      { close: true },
-    );
-  const move = (delta: number) =>
-    line && s.action(() => s.edit({ op: "move", delta, id: line.id, version: doc.version }), { close: true });
   return (
-    <Panel title={rename ? "重命名文档" : line ? "段落操作" : "添加段落"}>
+    <Panel title="重命名文档">
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
-          void save();
+          void s.action(() => s.edit({ op: "rename", title: text, expected: original }), { close: true });
         }}
       >
-        {rename ? (
-          <label htmlFor="sc-rename-title">
-            文档标题
-            <Input
-              id="sc-rename-title"
-              required
-              value={text}
-              autoFocus
-              maxLength={150}
-              onChange={(e) => setText(e.target.value)}
-            />
-          </label>
-        ) : (
-          <Textarea
-            autoFocus
-            aria-label="段落内容"
+        <label htmlFor="sc-rename-title">
+          文档标题
+          <Input
+            id="sc-rename-title"
+            required
             value={text}
-            placeholder="可用 ## 加空格添加标题"
-            rows={4}
-            maxLength={10000}
+            autoFocus
+            maxLength={150}
             onChange={(e) => setText(e.target.value)}
           />
-        )}
-        {line && (
-          <>
-            <div className="toolbar wrap">
-              <B sm icon="arrowUp" disabled={index <= 0} onClick={() => move(-1)}>
-                上移
-              </B>
-              <B sm icon="arrowDown" disabled={index === doc.lines.length - 1} onClick={() => move(1)}>
-                下移
-              </B>
-              <B sm icon="plus" onClick={() => s.modal({ type: "write", after: line.id })}>
-                在下方添加
-              </B>
-            </div>
-            {!line.heading && (
-              <div className="toolbar wrap">
-                <B
-                  sm
-                  icon="bulletList"
-                  aria-pressed={line.list === "bullet"}
-                  onClick={() => adjust(doc, line, level, line.list === "bullet" ? undefined : "bullet")}
-                >
-                  项目符号
-                </B>
-                <B
-                  sm
-                  icon="numberedList"
-                  aria-pressed={line.list === "ordered"}
-                  onClick={() => adjust(doc, line, level, line.list === "ordered" ? undefined : "ordered")}
-                >
-                  编号
-                </B>
-                <B
-                  sm
-                  icon="indent"
-                  disabled={!index || level === 4 || level > (doc.lines[index - 1]?.level ?? 0)}
-                  onClick={() => adjust(doc, line, level + 1, line.list)}
-                >
-                  缩进
-                </B>
-                <B sm icon="outdent" disabled={!level} onClick={() => adjust(doc, line, level - 1, line.list)}>
-                  减少缩进
-                </B>
-              </div>
-            )}
-            <div className="toolbar wrap">
-              <B
-                flat
-                className="linkbtn"
-                icon="comment"
-                disabled={!line.text}
-                onClick={() =>
-                  s.modal({
-                    type: "comment",
-                    range: { block: line.id, text: line.text, offset: 0, expected: line.text },
-                  })
-                }
-              >
-                评论本段
-              </B>
-              <span className="spacer" />
-              <B
-                flat
-                className="danger"
-                icon="trash"
-                disabled={doc.lines.length < 2}
-                onClick={() =>
-                  s.modal({
-                    type: "confirm",
-                    message: "删除这一段？已有讨论会保留，原文定位将失效。",
-                    verb: "删除段落",
-                    action: () => s.edit({ op: "delete", id: line.id, expected: line.text }),
-                  })
-                }
-              >
-                删除段落
-              </B>
-            </div>
-          </>
-        )}
-        <Actions name={line || rename ? "保存" : "添加段落"} disabled={rename && !text.trim()} />
+        </label>
+        <Actions name="保存" disabled={!text.trim()} />
       </form>
     </Panel>
   );
 }
 function Version({ change: c, doc }: { change: Change; doc: Doc }) {
-  const line = doc.lines.find((l) => l.id === c.block);
-  const revert = doc.role === "edit" && line && c.before !== null && c.after !== null && line.text === c.after;
+  const id = c.block.replace(/^\$(compose|format):/u, "");
+  const line = doc.lines.find((l) => l.id === id);
+  const revert =
+    id === c.block && doc.role === "edit" && line && c.before !== null && c.after !== null && line.text === c.after;
   return (
     <article className="version">
       <div className="toolbar wrap">
@@ -409,7 +304,7 @@ function Version({ change: c, doc }: { change: Change; doc: Doc }) {
             className="linkbtn"
             onClick={() => {
               s.modal();
-              s.set({ preview: undefined, thread: undefined, block: c.block, attention: s.v.attention + 1 });
+              s.set({ preview: undefined, thread: undefined, block: id, attention: s.v.attention + 1 });
             }}
           >
             定位段落

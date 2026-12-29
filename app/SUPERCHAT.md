@@ -1,4 +1,4 @@
-# 超信 SuperChat 0.4.2 开发版
+# 超信 SuperChat 0.5.0 开发版
 
 2026-12-29 的企业协作分支。基于 [agentes.chat](https://github.com/agentes-chat/agentes-chat/tree/5480c87c560729abf295256d5fbdaf98f529471f)。原有入口仍为上游应用。本文件记录超信新增的服务、页面、数据库迁移和运行方式。
 
@@ -83,6 +83,16 @@ bun --no-env-file app/dist/main.js --configured --data /var/lib/superchat --web 
 
 反代应保留原 Host 和 Origin，包括 `/live` 与 `/bridge/connect` 的 WebSocket 升级。`/health` 检查进程，`/ready` 通过实际数据库查询检查就绪状态，未初始化或数据库超时时返回 503。首个正式团队接入前，需从外网复核证书、来源限制、登录、双向实时消息及权限撤销。正式模型由管理员单独接入。不要复制本机的体验数据或凭据。升级前保存原发布物和数据库备份，同时单独加密备份服务密钥。恢复演练使用隔离的新数据库，严禁覆盖现有生产库。
 
+## 在文档里直接写作
+
+在“文档”中打开已有文件，或新建一篇文档，初始正文可留空。有编辑权限时，点正文中的任意文字或下方空白即可输入，标题旁的铅笔用于改名。只读、评论权限和助手审批预览都不会打开正文编辑器。
+
+- **连续输入**　回车另起一段，Shift + 回车在段内换行，段首退格可以合并正文。支持整篇粘贴、跨段选中与替换。中文输入法在选词后才提交。用 Ctrl / ⌘ + Z 撤销，Ctrl / ⌘ + Shift + Z 重做。
+- **排版**　工具栏支持正文、三级标题、加粗、斜体、下划线、删除线、项目符号、编号和缩进。手机上可以横向滑动工具栏。行首输入 `##` 后接空格创建标题，输入 `-` 后接空格创建列表。电脑上可以拖动当前行左侧的手柄，用 Alt + ↑ 或 ↓ 移动当前项和它的下级内容。
+- **讨论与助手**　跨段选文也能发一条评论，只提醒选中的同事。收件人可从通知返回被标记的文字。在工具栏点“问助手”可以把选文作为上下文，再输入要执行的指令。助手仍按当前员工的授权与审批设置工作。
+- **保存与冲突**　短暂停顿自动保存，也可按 Ctrl / ⌘ + S。每次提交可以改多处，只生成一个版本。不同位置的编辑会尝试合并。同一处发生冲突时会显示对方的新内容，当前草稿留在本页，先复制草稿再选择是否放弃。断网期间不要刷新或关闭页面，重连后等待“已保存”。草稿没有跨重启的离线存储。
+- **容量**　文档最多 500 段，单段一万字符，每条评论可引用最多一万字符。超出限制时可用撤销恢复。图片、嵌入对象和其他软件的复杂排版不会随富文本粘贴完整保留。
+
 ## 使用电子表格和多维表格
 
 在“文档”页选择文件类型。示例按创建时的上海日期填入虚构数据，只在员工主动创建时生成。新文件默认私有。需要 @ 同事时，在“文档权限”中给对方查看或更高权限。
@@ -144,11 +154,11 @@ bun --no-env-file apps/web/superchat/build.ts
 bun --no-env-file apps/server/scripts/superchat-verify.ts --channel msedge --out ../superchat-verification
 ```
 
-浏览器测试使用临时数据库和临时账号，需要本机已安装对应浏览器。`--channel` 可指定 `chrome` 或 `msedge`。`--case` 可按 `layout`、`roundtrip`、`writing`、`chat`、`approval`、`device`、`accounts`、`model`、`sync`、`sheets`、`direct`、`markdown` 分组。默认执行全部。测试的连接器真实配对并启动测试进程，测试不需要个人凭据。输出目录中有 `report.json` 和截图。用 `bun --no-env-file apps/server/scripts/superchat-storage.ts --source <ZIP文件路径>` 可以单独执行真实磁盘验收。该脚本仅在临时目录中初始化样例、校验源码下载、重启服务、恢复停服备份并核对权限和数据。架构见 [决策记录](docs/adr/0348-superchat-enterprise-collaboration.md)。
+浏览器测试使用临时数据库和临时账号，需要本机已安装对应浏览器。`--channel` 可指定 `chrome` 或 `msedge`。`--case` 可按 `layout`、`roundtrip`、`writing`、`continuous`、`chat`、`approval`、`device`、`accounts`、`model`、`sync`、`sheets`、`direct`、`markdown` 分组。默认执行全部。测试的连接器真实配对并启动测试进程，测试不需要个人凭据。输出目录中有 `report.json` 和截图。用 `bun --no-env-file apps/server/scripts/superchat-storage.ts --source <ZIP文件路径>` 可以单独执行真实磁盘验收。该脚本仅在临时目录中初始化样例、校验源码下载、重启服务、恢复停服备份并核对权限和数据。架构见 [决策记录](docs/adr/0348-superchat-enterprise-collaboration.md)。
 
 ## 交付边界与署名
 
-本轮包括群聊、私聊、原生块文档、电子表格、多维表格、助手修改和评论通知。飞书与企业微信的云端链接迁移、日历、任务、助手间协作和广场留待后续。网页没有接入上游 Expo 或 Tauri 客户端。
+本轮包括群聊、私聊、可连续编辑的原生文档、电子表格、多维表格、助手修改和评论通知。飞书与企业微信的云端链接迁移、日历、任务、助手间协作和广场留待后续。网页没有接入上游 Expo 或 Tauri 客户端。
 
 Based on agentes.chat by AGENTESCHAT, LLC (https://agentes.chat)
 

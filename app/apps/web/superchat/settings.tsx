@@ -77,7 +77,7 @@ export function About() {
           <Brand size={44} />
           <span className="item-copy">
             <b>超信 SuperChat</b>
-            <small>0.4.2 · 团队协作开发版</small>
+            <small>0.5.0 · 团队协作开发版</small>
           </span>
         </div>
         <p>群聊、文档、表格和自己的助手，共用企业账号和文件权限。</p>

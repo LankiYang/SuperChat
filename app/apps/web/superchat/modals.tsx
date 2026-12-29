@@ -250,7 +250,7 @@ export function Modals() {
     case "askFile":
       return file ? <AskFile doc={file} input={m} /> : null;
     case "write":
-      return file ? <Write key={m.line?.id ?? m.after ?? "new"} doc={file} input={m} /> : null;
+      return file ? <Write key={file.id} doc={file} /> : null;
     case "share":
       return file ? <Share doc={file} /> : null;
     case "history":

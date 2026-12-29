@@ -3,11 +3,13 @@ import { gridTarget } from "@agenteschat/live/spreadsheet";
 import { z } from "zod";
 import { type Actor, actorFor, audit, Problem, requireValue, userKey, uuid } from "./core";
 import { allow, audience, type FileMeta, fullFile, role } from "./documents";
-import { anchorAt, linesOf, unpack } from "./text";
+import { noteAnchor } from "./note-ranges";
+import { unpack } from "./text";
 import { gridAnchor, gridBook } from "./workbook";
 
 const range = z.object({
   block: z.string().min(1).max(40),
+  through: z.string().min(1).max(40).optional(),
   offset: z.number().int().min(0),
   text: z.string().min(1).max(10000),
   expected: z.string().min(1).max(10000),
@@ -89,12 +91,10 @@ export async function addComment(db: Database, a: Actor, fileId: string, input: 
         if (file.kind !== "document") {
           const book = gridBook(doc);
           const cell = gridTarget(book, r.block);
-          if (!cell || r.text !== r.expected || r.offset !== 0) throw new Problem(409, "请选择完整单元格");
+          if (!cell || r.through || r.text !== r.expected || r.offset !== 0) throw new Problem(409, "请选择完整单元格");
           anchor = gridAnchor(book, cell.sheet.name, cell.cell, r.expected);
         } else {
-          if (linesOf(doc, file.order).find((l) => l.id === r.block)?.text !== r.expected)
-            throw new Problem(409, "段落已变更，请重新选中文字");
-          anchor = anchorAt(doc, r.block, r.offset, r.text);
+          anchor = noteAnchor(doc, file.order, r);
         }
       } finally {
         doc.destroy();

@@ -318,7 +318,6 @@ mark.focused {
   font-size: 13px;
 }
 .replyinput:focus-within,
-.editing textarea:focus,
 .newcomment textarea:focus {
   border-color: var(--quiet);
 }
@@ -354,7 +353,6 @@ mark.focused {
   font-size: 13px;
   color: var(--amber);
 }
-.editing textarea,
 .newcomment textarea,
 .dialogbody > textarea {
   font-size: 14px;

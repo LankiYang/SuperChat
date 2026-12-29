@@ -31,6 +31,7 @@
     "@better-auth/expo": "^1.7.7",
     "@hono/zod-openapi": "^1.6.3",
     "better-auth": "^1.7.7",
+    "diff": "9.0.0",
     "hono": "^4.13.23",
     "lib0": "0.2.120",
     "y-protocols": "1.0.7",

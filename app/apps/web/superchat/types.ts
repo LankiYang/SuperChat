@@ -55,6 +55,7 @@ export type Room = {
   last?: { id: string; by: string; text: string; created: string };
 };
 export type Position = { block: string; offset: number; text: string };
+export type SelectionRange = Position & { expected: string; through?: string };
 export type AgentCursor = { kind: Kind; version: number; block: string; offset: number; length: number };
 export type Peer = { id: string; block?: string; offset?: number };
 export type Thread = {
@@ -67,6 +68,8 @@ export type Thread = {
   recipientId?: string;
   parentId?: string;
   position?: Position;
+  positions?: Position[];
+  partial?: boolean;
   quote?: string;
   requestId?: string;
   resolved: boolean;
@@ -84,7 +87,16 @@ export type Change = {
   version: number;
   createdAt: string;
 };
-export type Line = { id: string; text: string; list?: "bullet" | "ordered"; level?: number; heading?: number };
+export const inlineKinds = ["bold", "italic", "underline", "strike"] as const;
+export type InlineStyle = { kind: (typeof inlineKinds)[number]; from: number; to: number };
+export type Line = {
+  id: string;
+  text: string;
+  list?: "bullet" | "ordered";
+  level?: number;
+  heading?: number;
+  styles?: InlineStyle[];
+};
 export type Doc = FileInfo & {
   book?: GridBook;
   lines: Line[];
@@ -226,8 +238,8 @@ export type Modal =
   | { type: "device" | "assistant"; tool: Tool }
   | { type: "details"; job: Task }
   | { type: "confirm"; message: string; verb: string; action: () => Promise<unknown> }
-  | { type: "comment"; range: Position & { expected: string } }
-  | { type: "write"; line?: Line; after?: string; rename?: boolean };
+  | { type: "comment"; range: SelectionRange }
+  | { type: "write" };
 export type Section = "chat" | "docs" | "inbox" | "tools";
 export type Draft = { text: string; assistantId?: string; quote?: Message; fileId?: string; clientId?: string };
 export const roles: Record<Role, string> = { edit: "可编辑", comment: "可评论", read: "可查看", none: "无权限" };

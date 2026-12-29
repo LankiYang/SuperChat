@@ -1,9 +1,10 @@
-import { Fragment, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { ChangeText } from "./changes";
 import { api, session as s, useView } from "./session";
 import { Diff } from "./task";
-import type { Doc, Line, Peer, Position, Task, Thread } from "./types";
+import type { Doc, Line, Peer, SelectionRange, Task, Thread } from "./types";
 import { Avatar, B, By, cx, I, IB, Input, Marked, Stamp } from "./ui";
+import { selectRange } from "./writing-range";
 
 export function focusThread(id: string) {
   s.set({ thread: id, preview: undefined, modal: undefined, showResolved: true, attention: s.v.attention + 1 });
@@ -41,9 +42,9 @@ export function Discussion({ note, doc }: { note: Thread; doc: Doc }) {
     });
   return (
     <article className={cx("thread", note.resolved && "solved", active && "focused")} id={`note-${note.id}`}>
-      {!note.position && (
+      {(!note.position || note.partial) && (
         <div className="orphan">
-          <b>原文已删除或变更</b>
+          <b>{note.position ? "部分原文已变更" : "原文已删除或变更"}</b>
           <span>{note.quote}</span>
         </div>
       )}
@@ -130,6 +131,10 @@ export function InlineText({
   if (changed) return <ChangeText row={changed} inline />;
   if (preview?.plan?.needle && line.text === preview.plan.line) return <Diff plan={preview.plan} context />;
   const points = new Set([0, line.text.length]);
+  for (const style of line.styles ?? []) {
+    points.add(style.from);
+    points.add(style.to);
+  }
   for (const n of threads)
     if (n.position) {
       points.add(n.position.offset);
@@ -153,8 +158,15 @@ export function InlineText({
         );
         const active = matches.find((n) => n.id === v.thread) ?? matches[0];
         const part = line.text.slice(offset, stops[i + 1]);
-        const slice =
+        let slice: ReactNode =
           agent && offset >= agent.offset && offset < end ? <span className="agent-change">{part}</span> : part;
+        for (const style of line.styles ?? []) {
+          if (style.from > offset || style.to <= offset) continue;
+          if (style.kind === "bold") slice = <strong>{slice}</strong>;
+          else if (style.kind === "italic") slice = <em>{slice}</em>;
+          else if (style.kind === "underline") slice = <u>{slice}</u>;
+          else slice = <s>{slice}</s>;
+        }
         return (
           <Fragment key={offset}>
             {agent && offset === end && (
@@ -189,16 +201,24 @@ export function InlineText({
     </>
   );
 }
-export function selection(element: HTMLElement, line: Line): (Position & { expected: string }) | undefined {
+export function selection(element: HTMLElement, lines: Line[]): SelectionRange | undefined {
   const sel = window.getSelection();
   if (sel?.rangeCount !== 1 || sel.isCollapsed) return;
   const range = sel.getRangeAt(0);
-  if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) return;
-  const prefix = range.cloneRange();
-  prefix.selectNodeContents(element);
-  prefix.setEnd(range.startContainer, range.startOffset);
-  const offset = prefix.toString().length;
-  const text = range.toString();
-  if (!text.trim() || line.text.slice(offset, offset + text.length) !== text) return;
-  return { block: line.id, text, offset, expected: line.text };
+  function edge(container: Node, offset: number) {
+    const target = container instanceof Element ? container : container.parentElement;
+    const text = target?.closest(".prose");
+    if (!text || !element.closest(".paper")?.contains(text)) return;
+    const id = text.closest(".block")?.id.slice(6);
+    const index = lines.findIndex((l) => l.id === id);
+    if (index < 0) return;
+    const prefix = range.cloneRange();
+    prefix.selectNodeContents(text);
+    prefix.setEnd(container, offset);
+    return { index, at: Math.min(prefix.toString().length, lines[index]?.text.length ?? 0) };
+  }
+  const first = edge(range.startContainer, range.startOffset),
+    last = edge(range.endContainer, range.endOffset);
+  if (!first || !last || first.index > last.index) return;
+  return selectRange(lines.slice(first.index, last.index + 1), first.at, last.at);
 }

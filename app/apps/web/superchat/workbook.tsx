@@ -377,7 +377,7 @@ function Workbook({ doc, book, block, preview }: Props) {
       <div className="grid-title">
         <span className="grid-name">
           <b>{doc.title}</b>
-          {editable && <IB label="重命名文档" icon="edit" onClick={() => s.modal({ type: "write", rename: true })} />}
+          {editable && <IB label="重命名文档" icon="edit" onClick={() => s.modal({ type: "write" })} />}
         </span>
         <span className="spacer" />
         {v.peers

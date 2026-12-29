@@ -21,6 +21,7 @@ import "./styles/markdown.css";
 import "./styles/workbook.css";
 import "./styles/leaf.css";
 import "./styles/assistants.css";
+import "./styles/writer.css";
 
 function Workspace() {
   const v = useView();
@@ -37,6 +38,7 @@ function Workspace() {
         e.key === "Escape" &&
         !s.v.modal &&
         s.v.fileId &&
+        !(e.target instanceof HTMLElement && e.target.isContentEditable) &&
         !(e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement)
       )
         s.closeFile();

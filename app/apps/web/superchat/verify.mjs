@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { verifyAccounts } from "./verification/accounts.mjs";
 import { verifyApproval } from "./verification/approval.mjs";
 import { verifyChat } from "./verification/chat.mjs";
+import { verifyContinuous } from "./verification/continuous.mjs";
 import { verifyConnection } from "./verification/device.mjs";
 import { verifyDirect } from "./verification/direct.mjs";
 import { verifyLayout } from "./verification/layout.mjs";
@@ -191,6 +192,7 @@ const checks = {
   layout: verifyLayout,
   roundtrip,
   writing: verifyWriting,
+  continuous: verifyContinuous,
   chat: verifyChat,
   approval: verifyApproval,
   device: verifyConnection,

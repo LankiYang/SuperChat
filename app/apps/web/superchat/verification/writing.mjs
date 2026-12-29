@@ -28,19 +28,16 @@ export async function verifyWriting({ open, close, state, request, button, nav, 
   await nav(peer, "文档").click();
   await peer.locator(".file-item").filter({ hasText: "评审清单" }).click();
   await peer.getByText("评审暂定周三进行", { exact: true }).waitFor();
-  assert.equal(await button(peer, "编辑段落").count(), 0);
+  assert.equal(await peer.locator(".writing-body, .writing-tools").count(), 0);
   pass("创建文档、按员工授权、平板只显示有效的评论操作");
   const line = author.locator(".prose").filter({ hasText: "评审暂定周三进行" });
-  const selectDay = () =>
-    line.evaluate((el) => {
-      const range = document.createRange();
-      range.setStart(el.firstChild, 4);
-      range.setEnd(el.firstChild, 6);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
-    });
+  const selectDay = async () => {
+    await line.click();
+    await author.keyboard.press("Home");
+    for (let n = 0; n < 4; n++) await author.keyboard.press("ArrowRight");
+    await author.keyboard.press("Shift+ArrowRight");
+    await author.keyboard.press("Shift+ArrowRight");
+  };
   await selectDay();
   await button(author, "就选文问助手").click();
   await modal.locator(".grid-context").filter({ hasText: "周三" }).waitFor();
@@ -59,23 +56,18 @@ export async function verifyWriting({ open, close, state, request, button, nav, 
   await author.locator("mark").first().waitFor();
   assert.equal((await latest()).comments[0].recipientId, peerInfo.id);
   pass("选中部分文字手动评论并提醒指定账号");
-  await button(author, "编辑段落").nth(2).press("Enter");
-  const editor = author.getByLabel("编辑段落", { exact: true }).and(author.locator("textarea"));
-  await editor.fill("产品评审暂定周三进行");
-  await editor.press("Enter");
+  await line.click();
+  await author.keyboard.press("Home");
+  await author.keyboard.insertText("产品");
   await peer.getByText("产品评审暂定", { exact: false }).first().waitFor();
   await wait(async () => (await latest()).comments[0].position?.offset === 6, "relative selection");
-  await button(author, "段落操作").nth(2).click();
-  await button(modal, "上移").click();
-  await modal.waitFor({ state: "hidden" });
+  await button(author, "上移").click();
   await wait(async () => (await latest()).lines[1].text === "产品评审暂定周三进行", "move a paragraph");
   assert.equal((await latest()).comments[0].position.text, "周三");
-  await button(author, "段落操作").nth(1).click();
-  await button(modal, "缩进").click();
-  await modal.waitFor({ state: "hidden" });
-  const nested = await latest();
-  assert.equal(nested.lines[1].level, 1);
-  const first = author.locator(".grab-block").first();
+  await button(author, "增加缩进").click();
+  await wait(async () => (await latest()).lines[1].level === 1, "indent");
+  await author.locator(".prose").first().click();
+  const first = button(author, "拖动段落");
   await first.dragTo(author.locator(".block").nth(2));
   await wait(async () => (await latest()).lines[2].text === "产品评审暂定周三进行", "drag nested blocks");
   await snap(author, "document");
@@ -98,14 +90,28 @@ export async function verifyWriting({ open, close, state, request, button, nav, 
   await request(author, `${url}/share`, { userId: observerInfo.id, role: "edit" });
   await nav(observer, "文档").click();
   await observer.locator(".file-item").filter({ hasText: "评审清单" }).click();
-  await button(observer, "编辑段落").first().click();
-  await observer.locator(".editing textarea").fill("草稿仍在");
-  await button(author, "编辑段落").first().click();
-  await author.locator(".editing textarea").fill("编辑者已确认");
-  await button(author, "保存").click();
-  await observer.locator(".editing .form-error").waitFor();
-  assert.equal(await observer.locator(".editing textarea").inputValue(), "草稿仍在");
-  assert.equal(await button(observer, "保存").isDisabled(), true);
+  const changeFirst = async (page, text) => {
+    await page.locator(".prose").first().click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await page.keyboard.insertText(text);
+  };
+  let resume;
+  const delayed = new Promise((resolve) => {
+    resume = resolve;
+  });
+  await observer.route("**/files/*/edit", async (route) => {
+    await delayed;
+    await route.continue();
+  });
+  await changeFirst(observer, "草稿仍在");
+  await changeFirst(author, "编辑者已确认");
+  await wait(async () => (await latest()).lines[0].text === "编辑者已确认", "saved other editor");
+  resume();
+  await observer.locator(".writing-save.conflict").waitFor();
+  assert.equal(await observer.locator(".prose").first().innerText(), "草稿仍在");
+  await button(observer, "关闭文档").click();
+  await observer.locator(".writing-error").waitFor();
   assert.equal((await latest()).lines[0].text, "编辑者已确认");
   await snap(observer, "conflict");
   pass("同段并发冲突保留草稿并阻止覆盖");
