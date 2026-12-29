@@ -1,7 +1,21 @@
 import React from "react";
 
-// All three palettes share a single 480 by 112 landscape and different lighting.
+// The palettes share a single 480 by 112 landscape and different lighting.
 const daylight = {
+  leaf: [
+    "#cee9de",
+    "#fff5cd",
+    "#fffef0",
+    "#bedbc4",
+    "#a6cca9",
+    "#78ae8c",
+    "#519979",
+    "#29705a",
+    "#aadbd0",
+    "#f5fae4",
+    "#225747",
+    "#fffceb",
+  ],
   sky: [
     "#92ceff",
     "#ffeed5",
@@ -46,6 +60,20 @@ const daylight = {
   ],
 };
 const night = {
+  leaf: [
+    "#182724",
+    "#71937e",
+    "#e2f4c5",
+    "#527d6e",
+    "#436d5b",
+    "#2e5d4d",
+    "#164438",
+    "#12392f",
+    "#316659",
+    "#9dc8a5",
+    "#0b2c26",
+    "#edf6d8",
+  ],
   sky: [
     "#102450",
     "#606ab1",

@@ -43,5 +43,24 @@ export async function verifyDirect({ open, close, state, request, button, pass, 
   await request(third, "/messages", { channelId: room.id, clientId: crypto.randomUUID(), text: "越权尝试" }, 404);
   await snap(author, "desktop-private-message");
   pass("反向发起复用同一私聊，刷新保留顺序，非成员管理员不能读取或发言");
+  await peer.setViewportSize({ width: 320, height: 700 });
+  await button(peer.locator(".msg").filter({ hasText: text }), "引用消息").tap();
+  const long = `评审前请确认这条记录 @${"project".repeat(12)}。`;
+  await peer.getByLabel("输入消息").fill(long);
+  await button(peer, "发送消息").tap();
+  const reply = author.locator(".msg").filter({ hasText: long });
+  await reply.locator(".quote").waitFor();
+  assert.match(await reply.locator(".quote").innerText(), /周四下午评审/);
+  await peer.locator(".chattext").filter({ hasText: long }).waitFor();
+  for (const page of [peer, author]) {
+    const overflows = await page
+      .locator(".feed, .chattext")
+      .evaluateAll((els) => els.some((el) => el.scrollWidth > el.clientWidth + 1));
+    assert.equal(overflows, false);
+  }
+  await snap(peer, "phone-private-quote");
+  await reply.locator(".quote").click();
+  await author.locator(".selected-message .chattext").filter({ hasText: text }).waitFor();
+  pass("窄屏私聊可引用和定位原文，长提及与回复可换行");
   await Promise.all([author, peer, third].map(close));
 }

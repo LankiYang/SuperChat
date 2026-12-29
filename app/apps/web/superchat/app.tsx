@@ -14,11 +14,13 @@ import { DocumentPanel } from "./document";
 import { Modals } from "./modals";
 import { Documents, Inbox, Rail, Tools } from "./screens";
 import { session as s, useView } from "./session";
-import { cx, IB } from "./ui";
+import { brandIcon, cx, IB } from "./ui";
 import "./styles/dialogs.css";
 import "./styles/agent.css";
 import "./styles/markdown.css";
 import "./styles/workbook.css";
+import "./styles/leaf.css";
+import "./styles/assistants.css";
 
 function Workspace() {
   const v = useView();
@@ -77,6 +79,10 @@ function App() {
     const root = document.documentElement;
     root.dataset.theme = v.theme;
     root.dataset.color = v.color;
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (icon) icon.href = brandIcon(v.color);
+    const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (chrome) chrome.content = getComputedStyle(root).getPropertyValue("--side").trim();
   }, [v.theme, v.color]);
   return v.stage === "ready" && v.state ? <Workspace /> : <Account />;
 }

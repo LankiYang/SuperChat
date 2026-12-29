@@ -48,23 +48,63 @@ export async function verifyLayout({ open, close, snap, button, nav, pass }) {
   }
   await button(page, "配色").click();
   await modal.waitFor();
+  const active = async (name) => assert.equal(await button(modal, name).getAttribute("aria-pressed"), "true", name);
+  await active("新叶绿");
+  await active("浅色");
   await audit("palette");
   await button(modal, "深色").click();
+  await audit("palette-dark");
   await button(modal, "完成").click();
   await modal.waitFor({ state: "hidden" });
+  await page.reload();
+  await page.locator(".thread.proposed").waitFor();
   await audit("dark");
+  await nav(page, "助手").click();
+  await audit("assist-dark");
   await button(page, "配色").click();
-  assert.equal(await button(modal, "深色").getAttribute("aria-pressed"), "true");
+  await active("新叶绿");
+  await active("深色");
   await button(modal, "浅色").click();
+  for (const name of ["晴空蓝", "青竹绿", "鸢尾紫", "新叶绿"]) {
+    await button(modal, name).click();
+    await button(modal, "完成").click();
+    await modal.waitFor({ state: "hidden" });
+    await page.reload();
+    await page.locator(".thread.proposed").waitFor();
+    await button(page, "配色").click();
+    await active(name);
+    await active("浅色");
+  }
   await button(modal, "完成").click();
   await modal.waitFor({ state: "hidden" });
-  pass("桌面默认配色、深色、搜索和设置弹窗布局");
+  pass("新浏览器默认新叶绿，切换深色和四套配色后刷新保留选择，搜索和设置弹窗布局正常");
   for (const w of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width: w, height: w === 1440 ? 900 : w === 820 ? 1180 : 844 });
     if (w === 820 && (await button(page, "返回").count())) await button(page, "返回").click();
     await nav(page, "助手").click();
     await page.locator(".tool-card").first().waitFor();
     await audit(`assist${w}`);
+    if (w === 1440 || w === 320) {
+      await button(page.locator(".tool-card").first(), "私聊").click();
+      await button(page, "修改并评论").waitFor();
+      await audit(`welcome${w}`);
+      await button(page, "修改并评论").click();
+      const input = page.getByLabel("输入消息");
+      assert.equal(await input.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd)), "文档名");
+      await page.keyboard.insertText("上线计划");
+      assert.match(await input.inputValue(), /《上线计划》/);
+      assert.equal(await page.locator(".msg").count(), 0);
+      await input.fill("");
+      if (w === 320) await button(page, "返回消息列表").click();
+      await nav(page, "助手").click();
+    }
+    if (w <= 390) {
+      await button(page, "个人设置").click();
+      await button(modal, "外观与配色").click();
+      await active("新叶绿");
+      await audit(`palette${w}`);
+      await closePanel();
+    }
     await button(page, "接入 API Key").click();
     await modal.waitFor();
     await audit(`model${w}`);
@@ -85,5 +125,6 @@ export async function verifyLayout({ open, close, snap, button, nav, pass }) {
     await closePanel();
   }
   pass("1440、820、390、320 像素下助手、设备连接和新建文档面板均在屏幕内");
+  pass("助手私聊示例仅填入草稿，支持直接输入文档名，发送前不执行");
   await close(page);
 }

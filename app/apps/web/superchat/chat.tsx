@@ -4,6 +4,7 @@ import { phone, session as s, useView } from "./session";
 import { QuoteLine, TaskMessage } from "./task";
 import { labels, type Message, modeName, type Person, type Room, sample, type Tool } from "./types";
 import { Avatar, B, cx, Empty, FileIcon, I, IB, Marked, Spinner, Stamp, Textarea } from "./ui";
+import { AssistantWelcome, TeamWelcome } from "./welcome";
 
 function RoomRow({ room }: { room: Room }) {
   const current = s.v.room === room.id;
@@ -180,16 +181,17 @@ function ChatHead({ room }: { room: Room }) {
 function MessageItem({ m }: { m: Message }) {
   const { quote, file } = m;
   const v = useView();
+  const mine = m.userId === s.data.me.userId;
   return (
     <>
-      <article id={`msg-${m.id}`} className={cx("msg", v.target?.id === m.id && "selected-message")}>
+      <article id={`msg-${m.id}`} className={cx("msg", mine && "mine", v.target?.id === m.id && "selected-message")}>
         <div className="face">
           <Avatar person={m.userId} />
         </div>
         <div className="msgbody">
           <div className="byline">
             <b>{s.name(m.userId)}</b>
-            {m.userId === s.data.me.userId && <span className="melabel">我</span>}
+            {mine && <span className="melabel">我</span>}
             <Stamp at={m.createdAt} />
           </div>
           {quote && (
@@ -235,6 +237,7 @@ function MessageItem({ m }: { m: Message }) {
 }
 function Timeline() {
   const v = useView();
+  const assistant = s.tool(s.current?.agentId);
   const feed = useRef<HTMLDivElement>(null);
   const near = useRef(true);
   const anchor = useRef<{ height: number; scroll: number } | undefined>(undefined);
@@ -281,13 +284,11 @@ function Timeline() {
           <Empty title={v.roomError}>
             <B onClick={() => s.messages()}>重试</B>
           </Empty>
+        ) : !v.messages.length && assistant ? (
+          <AssistantWelcome tool={assistant} />
         ) : !v.messages.length ? (
-          <Empty title={s.current?.agentId ? "直接发消息给助手" : "还没有消息"} icon="message">
-            <small>
-              {s.current?.agentId
-                ? "私聊仅你可见，@ 同事会在评论写入后提醒对方"
-                : "发一条消息，或 @ 助手提问、查找和重构文档"}
-            </small>
+          <Empty title="还没有消息" icon="message">
+            <small>发一条消息，或 @ 助手提问、查找和重构文档</small>
           </Empty>
         ) : (
           <>
@@ -554,19 +555,11 @@ export function Chat() {
   if (!room)
     return (
       <section className="chatpane">
-        <Empty title="开始团队协作" icon="members">
-          <B
-            primary
-            icon="plus"
-            onClick={() => s.modal({ type: s.data.me.admin && s.data.people.length === 1 ? "admin" : "newRoom" })}
-          >
-            {s.data.me.admin && s.data.people.length === 1 ? "添加第一位同事" : "发起会话"}
-          </B>
-        </Empty>
+        <TeamWelcome />
       </section>
     );
   return (
-    <section className="chatpane">
+    <section className={cx("chatpane", room.kind === "dm" && "direct-chat")}>
       <ChatHead room={room} />
       <Timeline key={room.id} />
       <Compose room={room} key={`write${room.id}`} />

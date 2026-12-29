@@ -5,7 +5,8 @@ export type Mode = "ask" | "auto";
 export type Kind = "official" | "codex" | "claude";
 export type Identity = "agent" | "owner" | "both";
 export type Theme = "light" | "dark";
-export type Palette = "sky" | "jade" | "iris";
+export const palettes = ["leaf", "sky", "jade", "iris"] as const;
+export type Palette = (typeof palettes)[number];
 export type Me = { name: string; orgId: string; userId: string; admin: boolean; login: string; mustChange: boolean };
 export type Person = {
   id: string;

@@ -2,7 +2,7 @@ import { Checkbox } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { PasswordForm } from "./account";
 import { api, session as s, useView } from "./session";
-import { basedOn, type Identity, identities, type Mode, type Tool } from "./types";
+import { basedOn, type Identity, identities, type Mode, palettes, type Tool } from "./types";
 import { Actions, Avatar, B, Brand, cx, type Glyph, I, Input, Panel, People, Search, Select } from "./ui";
 
 function Setting({
@@ -77,7 +77,7 @@ export function About() {
           <Brand size={44} />
           <span className="item-copy">
             <b>超信 SuperChat</b>
-            <small>0.4.1 · 团队协作开发版</small>
+            <small>0.4.2 · 团队协作开发版</small>
           </span>
         </div>
         <p>群聊、文档、表格和自己的助手，共用企业账号和文件权限。</p>
@@ -103,11 +103,7 @@ export function About() {
     </Panel>
   );
 }
-const colors = {
-  sky: ["晴空蓝", "#2869f1", "#b8deff", "#8359ed"],
-  jade: ["青竹绿", "#00846f", "#a2e0cd", "#146664"],
-  iris: ["鸢尾紫", "#7151d7", "#d6c3ff", "#e1aed3"],
-} as const;
+const colors = { leaf: "新叶绿", sky: "晴空蓝", jade: "青竹绿", iris: "鸢尾紫" };
 export function Appearance() {
   const v = useView();
   return (
@@ -115,14 +111,14 @@ export function Appearance() {
       <div className="stack">
         <div className="themechoices">
           <div className="colorways">
-            {(["sky", "jade", "iris"] as const).map((k) => (
+            {palettes.map((k) => (
               <B flat aria-pressed={v.color === k} key={k} onClick={() => s.palette(v.theme, k)}>
-                <span className="trio">
-                  {colors[k].slice(1).map((col) => (
-                    <i key={col} style={{ background: col }} />
-                  ))}
+                <span className="palette-preview" data-preview={k} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
                 </span>
-                {colors[k][0]}
+                {colors[k]}
                 {k === v.color && (
                   <span className="colorcheck">
                     <I name="check" size={14} />

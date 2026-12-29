@@ -13,7 +13,7 @@ import {
 } from "@agenteschat/ui";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { session as s, useView } from "./session";
-import type { Identity, Kind, Person, Room, Status } from "./types";
+import type { Identity, Kind, Palette, Person, Room, Status } from "./types";
 import { labels } from "./types";
 
 export { Input, Locked, Select, Textarea };
@@ -46,8 +46,10 @@ export function IB({ label, icon, className, children, ...rest }: ActionProps & 
   );
 }
 export function Brand({ size = 38 }: { size?: number }) {
-  return <img className="brand" src="/superchat.svg" width={size} height={size} alt="超信 SuperChat" />;
+  const { color } = useView();
+  return <img className="brand" src={brandIcon(color)} width={size} height={size} alt="超信 SuperChat" />;
 }
+export const brandIcon = (color: Palette) => (color === "leaf" ? "/leaf.svg" : "/superchat.svg");
 const pictures = new Set(["chen", "li", "yu", "zhou", "guo", "xia", "he"]);
 const robot: Record<Kind, Glyph> = { official: "sparkle", codex: "brainCodex", claude: "brainClaudeCode" };
 export function Avatar({

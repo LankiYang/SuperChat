@@ -87,6 +87,8 @@ async function open(
   if (!form) await request(page, "/login", { login: handle, password: temporary ?? creds[handle] });
   await page.goto(url, { waitUntil: "load" });
   if (form) {
+    await page.getByLabel("员工账号").waitFor();
+    await snap(page, "login");
     await page.getByLabel("员工账号").fill(handle);
     await page.getByLabel("密码", { exact: true }).fill(temporary ?? creds[handle]);
     await button(page, "登录超信").click();

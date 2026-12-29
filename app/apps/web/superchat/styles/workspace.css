@@ -228,6 +228,46 @@ p {
 .chattext {
   white-space: pre-wrap;
 }
+.chattext .at {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.direct-chat .chattext:not(:empty) {
+  width: fit-content;
+  max-width: min(92%, 38em);
+  padding: var(--space-2) var(--space-3);
+  background: var(--soft);
+  border-radius: var(--radius-lg);
+  border-start-start-radius: var(--radius-xs);
+}
+.direct-chat .msg.mine,
+.direct-chat .mine .byline {
+  flex-direction: row-reverse;
+}
+.direct-chat .mine .melabel {
+  display: none;
+}
+.direct-chat .mine .chattext:not(:empty) {
+  background: var(--accent-soft);
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-xs);
+}
+.direct-chat .mine :is(.chattext, .quote, .doclink) {
+  margin-inline-start: auto;
+}
+.direct-chat .mine .doclink {
+  display: flex;
+}
+.direct-chat .mine .hovertools {
+  right: auto;
+  left: 0;
+}
+.direct-chat .byline {
+  padding-inline-end: calc(2 * var(--space-8));
+}
+.direct-chat .mine .byline {
+  padding-inline: calc(2 * var(--space-8)) 0;
+}
 .msg .doclink {
   text-align: left;
 }
@@ -593,23 +633,6 @@ p {
 .content-column > * {
   flex-shrink: 0;
 }
-.tool-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  border: 1px solid var(--edge);
-  border-radius: var(--card-radius);
-  padding: var(--space-6);
-  background: var(--base);
-  box-shadow: var(--shadow);
-}
-.tool-card .subtle {
-  line-height: 1.75;
-  font-size: var(--detail-size);
-}
-.tool-card .toolbar b {
-  font-size: 1.1rem;
-}
 .notice {
   text-align: left;
 }
@@ -641,6 +664,10 @@ p {
     padding: 0;
     border: 0;
     pointer-events: auto;
+  }
+  .direct-chat .msg .hovertools {
+    position: absolute;
+    top: 0;
   }
 }
 @media (max-width: 1119px) {
@@ -701,12 +728,6 @@ p {
   .app .readfile .docpane {
     width: 100%;
   }
-  .tool-card {
-    padding: var(--space-4);
-  }
-  .tool-card .toolbar.wrap {
-    gap: var(--space-2);
-  }
   .app .jobactions {
     gap: var(--space-2);
   }
@@ -747,9 +768,6 @@ p {
   .filelabel > b,
   .reconnecting {
     display: none;
-  }
-  .tool-card .toolbar.wrap .btn {
-    flex-grow: 1;
   }
   .app .jobcard {
     padding-inline: var(--space-3);

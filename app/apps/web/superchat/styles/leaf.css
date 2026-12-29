@@ -1,0 +1,287 @@
+/* A neutral canvas with separate colors for actions, focus and assistant identity. */
+:root[data-color="leaf"],
+.palette-preview[data-preview="leaf"] {
+  --base: #fff;
+  --ink: #262b27;
+  --strong: #151916;
+  --muted: #5c655e;
+  --quiet: #68716a;
+  --side: #f7f8f6;
+  --rail: #f0f3ef;
+  --rail-start: var(--rail);
+  --rail-end: var(--rail);
+  --soft: #f5f7f4;
+  --hover: #ebefea;
+  --active: #ddeadd;
+  --edge: #e5e9e3;
+  --border: #d8ded7;
+  --accent: #21613f;
+  --accent-hi: #5caa70;
+  --accent-ink: #20623d;
+  --accent-soft: #e4f5e5;
+  --tint: #f4faf3;
+  --select: var(--base);
+  --select-ink: var(--strong);
+  --select-muted: var(--muted);
+  --contrast: #191e1a;
+  --inverse: #fff;
+  --rail-ink: #566058;
+  --rail-accent: var(--strong);
+  --rail-on: var(--base);
+  --rail-hover: #e5ece4;
+  --rail-line: #e4e9e2;
+  --brand1: #a9ee9b;
+  --brand2: #77cc72;
+  --ping: #397c3f;
+  --agent: #418647;
+  --agent-hi: #7ccb70;
+  --agent-soft: #e6f6de;
+  --agent-note: #f6fbf3;
+  --agent-ink: #306d36;
+  --agent-line: #c4e5bd;
+  --gradient-a: #e5f4e4;
+  --gradient-b: #f4f8f3;
+  --outline: #d2e1d0;
+  --green: #17603e;
+  --greenbg: #e4f6e6;
+  --red: #ad3534;
+  --redbg: #ffe9e6;
+  --amber: #865100;
+  --amberbg: #fff2d4;
+  --hit: #fff3bd;
+  --leaf-spot: #74ce70;
+  --leaf-numeral: #143918;
+  --leaf-avatar: #202820;
+  --leaf-mint: #ccecd9;
+  --leaf-violet: #e7e2ff;
+  --leaf-peach: #ffe5d3;
+  --leaf-blue: #daebfb;
+  --leaf-sun: #ffebc0;
+  --shadow: 0 1px 3px #13261909;
+  --elev: 0 12px 44px #10241214, 0 2px 8px #1024120d;
+}
+:root[data-theme="dark"][data-color="leaf"],
+:root[data-theme="dark"] .palette-preview[data-preview="leaf"] {
+  --base: #121412;
+  --ink: #e1e6df;
+  --strong: #f5f7f3;
+  --muted: #b5beb3;
+  --quiet: #9ca699;
+  --side: #1b1e1a;
+  --rail: #191c18;
+  --rail-start: var(--rail);
+  --rail-end: var(--rail);
+  --soft: #1e221d;
+  --hover: #282e27;
+  --active: #323f31;
+  --edge: #30352e;
+  --border: #3b4239;
+  --accent: #31744a;
+  --accent-hi: #82cf7f;
+  --accent-ink: #a3e29c;
+  --accent-soft: #263e28;
+  --tint: #1c291e;
+  --select: #0d100d;
+  --select-ink: var(--strong);
+  --select-muted: #c0cebd;
+  --contrast: #eff2ec;
+  --inverse: #151815;
+  --rail-ink: #acb5a8;
+  --rail-on: #0e100d;
+  --rail-accent: var(--strong);
+  --rail-hover: #2a3028;
+  --rail-line: #30362f;
+  --agent: #7fd47e;
+  --agent-hi: #94e48c;
+  --agent-soft: #254225;
+  --agent-note: #1c2b1e;
+  --agent-ink: #99e896;
+  --agent-line: #3f603d;
+  --gradient-a: #213621;
+  --gradient-b: #1c241c;
+  --outline: #384a37;
+  --green: #96e8ab;
+  --greenbg: #203c28;
+  --red: #ffaba3;
+  --redbg: #482625;
+  --amber: #ffda85;
+  --amberbg: #433521;
+  --hit: #504520;
+  --leaf-spot: #86e27f;
+  --shadow: 0 1px 4px #0003;
+  --elev: 0 12px 44px #0005;
+}
+
+:root[data-color="leaf"] {
+  .brand {
+    filter: none;
+  }
+  .railbtn.chosen,
+  .roomrow.selected {
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--shadow);
+  }
+  .railbtn.chosen,
+  .newchat,
+  .btn,
+  .sendmsg {
+    border-radius: var(--radius-sm);
+  }
+  .railbtn.chosen svg {
+    color: var(--accent-ink);
+  }
+  .newchat,
+  .newchat:hover:not(:disabled),
+  .btn.primary,
+  .btn.primary:hover:not(:disabled),
+  .sendmsg:not(:disabled),
+  .replysubmit:not(:disabled),
+  .selectionbtn,
+  .toast {
+    background: var(--contrast);
+    border-color: var(--contrast);
+    color: var(--inverse);
+    box-shadow: none;
+  }
+  :is(.newchat, .btn.primary, .sendmsg, .replysubmit):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--contrast) 83%, var(--accent-hi));
+  }
+  .sendmsg:disabled {
+    background: var(--hover);
+    color: var(--muted);
+    opacity: 1;
+  }
+  .presence.on,
+  .withbadge > i,
+  .unread-dot,
+  .count {
+    background: var(--leaf-spot);
+    color: var(--leaf-numeral);
+  }
+  .presence.on {
+    box-shadow: 0 0 0 1px var(--base);
+  }
+  .avatar.groupmark,
+  .avatar.robot {
+    background: var(--leaf-blue);
+    box-shadow: none;
+    color: var(--leaf-avatar);
+    border-radius: var(--radius-full);
+  }
+  .avatar.groupmark.a-product,
+  .avatar.robot.a-codex {
+    background: var(--leaf-violet);
+  }
+  .avatar.groupmark.a-ops {
+    background: var(--leaf-mint);
+  }
+  .avatar.groupmark.a-design {
+    background: var(--leaf-sun);
+  }
+  .avatar.robot.a-official {
+    background: var(--brand1);
+  }
+  .avatar.robot.a-claude {
+    background: var(--leaf-peach);
+  }
+  .roomrow {
+    border-radius: var(--radius-md);
+  }
+  .roomrow.selected {
+    background: var(--select);
+  }
+  .roomrow.selected .rowtitle b {
+    font-weight: 650;
+  }
+  .searchbox {
+    background: var(--hover);
+  }
+  .searchbox:hover {
+    background: var(--active);
+  }
+  .sidebar .tabs,
+  .inboxlist .tabs,
+  .workpage .tabs {
+    gap: var(--space-1);
+    box-shadow: inset 0 -1px var(--edge);
+  }
+  .sidebar .tabs button {
+    flex: 1;
+    padding-inline: var(--space-1);
+  }
+  :is(.sidebar, .inboxlist, .workpage) .tabs button {
+    min-height: var(--control-h-sm);
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+  }
+  :is(.sidebar, .inboxlist, .workpage) .tabs button.sel {
+    color: var(--strong);
+    box-shadow: inset 0 -2px var(--strong);
+  }
+  :is(.sidebar, .inboxlist, .workpage) .tabs button:not(.sel):hover {
+    color: var(--strong);
+    background: var(--hover);
+  }
+  .chattext,
+  .rowtitle > b,
+  .byline > b {
+    font-size: var(--text-md);
+  }
+  .rowdesc,
+  .btn.sm {
+    font-size: var(--text-sm);
+  }
+  .jobcard,
+  .composer,
+  .signbox {
+    box-shadow: var(--shadow);
+  }
+  .jobcard {
+    border-radius: var(--radius-md);
+    border-color: var(--outline);
+  }
+  .jobcard .jobtitle > span:first-child {
+    font-weight: 600;
+    color: var(--strong);
+  }
+  .composer:focus-within {
+    border-color: var(--accent-hi);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf-spot) 18%, transparent);
+  }
+  .file-create > button,
+  .file-item {
+    box-shadow: none;
+  }
+  .matrix :is(.row-label, .column-label).selected {
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+  }
+  .matrix .grid-value.selected,
+  .board-lane.drag-target,
+  .formula-bar > input:focus-visible {
+    --accent: var(--accent-ink);
+  }
+  .thread.proposed {
+    border-style: solid;
+  }
+  .login-help,
+  .credit {
+    color: var(--muted);
+  }
+  .auth-brand h1 span {
+    color: var(--strong);
+    font-weight: 500;
+  }
+  .auth-page {
+    background: radial-gradient(ellipse at 60% 0, var(--gradient-a), transparent 67%), var(--side);
+  }
+}
+
+/* Keep the visible focus on the whole writing surface, including its tools. */
+:root[data-color="leaf"] :is(.composer textarea:focus, .replyinput input:focus-visible) {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}

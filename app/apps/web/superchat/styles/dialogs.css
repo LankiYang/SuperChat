@@ -254,10 +254,6 @@
   .sc-body .colorways button {
     padding-inline: var(--space-1);
   }
-  .sc-body .themechoices .trio i {
-    width: 18px;
-    height: 18px;
-  }
   .sc-body .code-copy {
     flex-wrap: wrap;
   }

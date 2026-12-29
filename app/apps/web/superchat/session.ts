@@ -18,6 +18,7 @@ import type {
   Theme,
   Tool,
 } from "./types";
+import { palettes } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -99,7 +100,7 @@ function firstView(): View {
     showResolved: false,
     busy: false,
     theme: local("theme") === "dark" ? "dark" : "light",
-    color: color === "jade" || color === "iris" ? color : "sky",
+    color: palettes.find((key) => key === color) ?? "leaf",
     peers: [],
     drafts: {},
     attention: 0,

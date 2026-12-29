@@ -75,7 +75,7 @@ for (const item of await readdir(web, { withFileTypes: true })) {
     throw Error("Unexpected web build file");
   await copy(join(web, item.name), `web/${item.name}`);
 }
-for (const entry of ["index.html", "app.js", "app.css", "superchat.svg"])
+for (const entry of ["index.html", "app.js", "app.css", "superchat.svg", "leaf.svg"])
   if (!deployed.has(`web/${entry}`)) throw Error(`Missing web file: ${entry}`);
 const hashes = [];
 for (const name of [...deployed].sort()) {

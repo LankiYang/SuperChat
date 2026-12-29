@@ -28,6 +28,29 @@ export async function verifyModel({ open, close, button, nav, request, state, wa
   assert.equal((await state(member)).model, model);
   await snap(member, "member-model");
   pass("仅管理员可以接入企业密钥，生效后手机端同步显示模型");
+  await button(member.locator(".tool-card").first(), "私聊").tap();
+  await button(member, "重构文档").waitFor();
+  await snap(member, "welcome-model");
+  await button(member, "重构文档").tap();
+  const draft = member.getByLabel("输入消息");
+  assert.match(await draft.inputValue(), /重构/);
+  assert.equal(await member.locator(".msg").count(), 0);
+  await draft.fill("");
+  const memberDialog = member.getByRole("dialog");
+  async function toggleReadOnly() {
+    await button(member, "助手工作模式").tap();
+    await memberDialog.getByText("仅允许读取，禁止代写和评论", { exact: true }).tap();
+    await button(memberDialog, "保存设置").tap();
+    await memberDialog.waitFor({ state: "hidden" });
+  }
+  await toggleReadOnly();
+  await button(member, "总结文档").waitFor();
+  assert.equal(await button(member, "重构文档").count(), 0);
+  await toggleReadOnly();
+  await button(member, "重构文档").waitFor();
+  await button(member, "返回消息列表").tap();
+  await nav(member, "助手").tap();
+  pass("已接模型的手机端可填入重构指令，未发送时不会调用助手，只读时仅提供查询入口");
   await button(admin, "管理 API Key").click();
   assert.equal(await field.inputValue(), "");
   await item.fill("refused-model");
