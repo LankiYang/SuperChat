@@ -34,6 +34,7 @@ export * from "./sandbox";
 export * from "./site-icons";
 export * from "./skills";
 export * from "./storage";
+export * from "./superchat";
 export * from "./surfaces";
 export * from "./team-actions";
 export * from "./telemetry";

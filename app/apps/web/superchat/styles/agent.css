@@ -1,0 +1,94 @@
+.jobcard.reply-card:not(.task-details) {
+  margin-top: var(--space-1);
+  padding: var(--space-2) 0;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+}
+.reply-card:not(.task-details) .jobactions {
+  margin-top: var(--space-1);
+  border: 0;
+  padding-top: 0;
+  justify-content: flex-start;
+}
+.reply-card .spacer {
+  display: none;
+}
+.reply-card .jobactions .detail {
+  color: var(--muted);
+  font-size: 12px;
+}
+.agent-steps {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.agent-steps > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.agent-steps svg {
+  color: var(--accent-ink);
+}
+.change-set {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: var(--space-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.change-stats {
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.change-entry {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  background: var(--side);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.change-entry small,
+.moved-label {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+  margin-right: var(--space-2);
+}
+.change-set:not(.all-changes) .change-entry > div {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.change-set .more-changes {
+  justify-self: start;
+  font-size: 13px;
+}
+.change-set :is(del, ins),
+.line-delta :is(ins, del) {
+  padding: 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+.jobcard .delivered {
+  overflow-wrap: anywhere;
+}
+.task-details .change-entry {
+  user-select: text;
+}
+.jobcard .jobactions {
+  flex-wrap: wrap;
+}
+.tool-names {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}

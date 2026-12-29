@@ -1,0 +1,154 @@
+.msg.agentmsg .jobcard.reply-card {
+  max-width: 46rem;
+}
+@media (max-width: 940px) {
+  .msg.agentmsg .jobcard.reply-card {
+    margin-top: var(--space-6);
+  }
+}
+.assistant-text {
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  min-width: 0;
+}
+.assistant-text :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, hr, details) {
+  margin: 0;
+}
+.assistant-text > * + *,
+.assistant-text :is(blockquote, details) > * + * {
+  margin-top: var(--space-3);
+}
+.assistant-text :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.04em;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--strong);
+}
+.assistant-text h1 {
+  font-size: 1.35em;
+}
+.assistant-text h2 {
+  font-size: 1.25em;
+}
+.assistant-text :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: var(--space-2);
+}
+.assistant-text :is(p, li) {
+  white-space: pre-wrap;
+}
+.assistant-text strong {
+  color: var(--strong);
+  font-weight: 650;
+}
+.assistant-text del {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+.assistant-text a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.assistant-text hr {
+  border: 0;
+  border-top: 1px solid var(--edge);
+}
+.assistant-text :is(ul, ol) {
+  padding-inline-start: 1.65em;
+}
+.assistant-text li::marker {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.assistant-text li + li,
+.assistant-text li > :is(ul, ol) {
+  margin-top: var(--space-1);
+}
+.assistant-text .md-task {
+  list-style: none;
+}
+.md-task > input {
+  margin: 0 0.5em 0 -1.5em;
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+.assistant-text blockquote {
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--accent-hi);
+  background: var(--tint);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.assistant-text summary {
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.assistant-text code {
+  font:
+    0.93em / 1.65 ui-monospace,
+    Consolas,
+    monospace;
+}
+.assistant-text :not(pre) > code {
+  background: var(--soft);
+  border-radius: 4px;
+  padding: 0 var(--space-1);
+  color: var(--accent-ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.md-code,
+.md-table {
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--base);
+}
+.md-code > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-3) var(--space-1);
+  background: var(--soft);
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+.md-code > pre,
+.md-table {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.md-code > pre {
+  padding: var(--space-3);
+  white-space: pre;
+  overflow-wrap: normal;
+  font: inherit;
+}
+.md-table table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 0.95em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+.md-table :is(td, th) {
+  padding: var(--space-2) var(--space-3);
+  min-width: 6em;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.md-table th {
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--strong);
+}
+.md-table td {
+  border-top: 1px solid var(--edge);
+}

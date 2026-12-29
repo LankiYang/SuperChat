@@ -7,6 +7,7 @@
 export * from "./a1";
 export * from "./around";
 export * from "./clipboard";
+export * from "./collaboration";
 export * from "./data";
 export * from "./dates";
 export * from "./doc";

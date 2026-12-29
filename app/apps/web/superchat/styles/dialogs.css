@@ -1,0 +1,316 @@
+.sc-dialog {
+  color: var(--ink);
+  font-family: inherit;
+  --raised: var(--base);
+  --line: var(--edge);
+  --ink2: var(--ink);
+}
+.sc-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  padding-block: var(--space-1);
+}
+.sc-body fieldset,
+.signbox fieldset {
+  border: none;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+.sc-body fieldset > .stack {
+  width: 100%;
+  min-width: 0;
+}
+.sc-body .tabs {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.sc-body .dialogbuttons {
+  margin-top: var(--space-2);
+}
+.sc-body .dialogbuttons .btn,
+.sc-body .stack > .btn,
+.auth-copy .stack > .btn {
+  min-height: var(--control-h-md, 40px);
+}
+.signbox .stack .signin {
+  min-height: var(--control-h-lg, 48px);
+}
+.sc-body .toolbar {
+  align-items: center;
+}
+.sc-body .toolbar .find-input {
+  flex: 1;
+  min-width: 0;
+}
+.sc-body .toolbar > .btn:not(.sm) {
+  min-height: var(--control-h-md, 40px);
+}
+.sc-body .list-item {
+  color: var(--ink);
+}
+.sc-body .list-item:focus-visible,
+.sc-body .list-item.chosen {
+  color: var(--accent-ink);
+}
+.sc-body .list-item > .item-copy {
+  min-width: 2em;
+}
+.sc-body .list-item > button[role="combobox"] {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 48%;
+}
+.sc-body .list-item b,
+.sc-body .item-copy small,
+.sc-body p {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sc-body .check-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  line-height: 1.6;
+}
+.check-row [role="checkbox"] {
+  flex: none;
+}
+.people-list,
+.search-list,
+.file-picker .content-column {
+  max-height: min(48dvh, 450px);
+  overflow: auto;
+  scroll-padding: var(--space-2);
+  overscroll-behavior: contain;
+}
+.search-list {
+  max-height: 55dvh;
+}
+.search-list h3 {
+  color: var(--muted);
+  font-weight: 520;
+  padding: var(--space-2);
+  font-size: var(--detail-size);
+}
+.file-picker .content-column {
+  padding: 0;
+}
+.account-row {
+  padding: var(--space-3);
+  border-radius: var(--card-radius);
+  background: var(--side);
+}
+.credit-text {
+  font-size: var(--detail-size);
+  color: var(--muted);
+  line-height: 1.7;
+}
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md, 8px);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  justify-content: center;
+  font-weight: 600;
+}
+.download:hover {
+  text-decoration: none;
+  background: var(--select);
+}
+.code-copy,
+.selected-text,
+.revision,
+.version {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--soft);
+  padding: var(--space-3);
+  margin-block: var(--space-2);
+}
+.code-copy code {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--detail-size);
+  color: var(--strong);
+  user-select: all;
+}
+.pairing {
+  margin-top: var(--space-3);
+}
+.success-text {
+  color: var(--green);
+}
+.selected-text {
+  max-height: 10rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  font-size: var(--detail-size);
+}
+.sc-body textarea {
+  min-height: 6rem;
+  resize: vertical;
+  max-height: 40dvh;
+  line-height: 1.65;
+}
+.sc-body .toolbar .btn[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.version {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 8px);
+  background: var(--side);
+}
+.revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--detail-size);
+}
+.version .revision ins,
+.version .revision del {
+  padding: var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sc-body .chats-dialog {
+  width: 100%;
+  height: min(490px, 62dvh);
+  display: flex;
+  border: 0;
+  border-radius: var(--card-radius);
+}
+.sc-body .chats-dialog .roomscroll {
+  overflow: auto;
+}
+.option-group,
+.themechoices .colorways button {
+  position: relative;
+}
+.sc-body .option-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.themechoices .colorways button {
+  white-space: normal;
+}
+.sc-body .task-details {
+  margin: 0;
+}
+.sc-body .task-details .inlinechange {
+  display: inline;
+}
+.sc-body .task-details .jobactions {
+  flex-wrap: wrap;
+}
+.sc-body .task-details .jobactions .view-target {
+  display: none;
+}
+.sc-body .task-details .jobactions .view-target.visible {
+  display: inline-flex;
+}
+@media (max-width: 640px) {
+  .sc-body .toolbar.wrap,
+  .sc-body .list-item {
+    gap: var(--space-2);
+  }
+  .sc-body .toolbar .btn {
+    max-width: 100%;
+  }
+  .sc-body .list-item {
+    padding-inline: var(--space-2);
+  }
+  .sc-body .dialogbuttons {
+    gap: var(--space-2);
+  }
+  .sc-body .dialogbuttons .btn {
+    flex: 1;
+  }
+  .sc-body .inlineactions {
+    flex-wrap: wrap;
+  }
+  .sc-body .colorways button {
+    padding-inline: var(--space-1);
+  }
+  .sc-body .themechoices .trio i {
+    width: 18px;
+    height: 18px;
+  }
+  .sc-body .code-copy {
+    flex-wrap: wrap;
+  }
+  .sc-body .code-copy code {
+    flex-basis: 100%;
+  }
+}
+
+.agent-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.agent-files .people-list {
+  max-height: min(24dvh, 200px);
+}
+.agent-files .list-item[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.model-banner {
+  background: var(--soft);
+  border-radius: var(--card-radius);
+  padding: var(--space-4);
+  flex-wrap: wrap;
+}
+.model-banner > svg,
+.model-notice {
+  color: var(--accent-ink);
+}
+.model-info,
+.model-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--detail-size);
+  line-height: 1.6;
+}
+.model-info {
+  color: var(--muted);
+}
+.model-info > svg,
+.model-notice > svg {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+}
+.model-notice {
+  margin-bottom: var(--space-2);
+}
+.model-settings .linkbtn {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}

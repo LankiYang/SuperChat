@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><title>超信 SuperChat</title>
+ <rect x="1" y="1" width="42" height="42" rx="13" fill="#2262ed"/>
+ <path d="M14.5 10.5H29a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H20L13.5 34l.8-4.5a4.5 4.5 0 0 1-4-4.5V15a4.5 4.5 0 0 1 4.2-4.5Z" fill="white"/>
+ <path d="M17 18h10m-10 5h6" stroke="#2262ed" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

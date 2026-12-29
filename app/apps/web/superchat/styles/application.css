@@ -1,0 +1,140 @@
+html {
+  --raised: var(--base);
+  --bg: var(--base);
+  --ink2: var(--ink);
+  --line: var(--edge);
+  --faint: var(--quiet);
+  --sunken: var(--soft);
+  --form-gap: var(--space-4);
+}
+:root,
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+body {
+  color: var(--ink);
+  background: var(--base);
+}
+a {
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+.stack,
+.sc-body,
+.auth-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.stack label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 550;
+  color: var(--strong);
+  min-width: 0;
+}
+.stack label :is(input, textarea) {
+  font-weight: 400;
+  color: var(--ink);
+  font-family: inherit;
+}
+.loading-screen,
+.auth-page {
+  display: flex;
+  min-height: 100%;
+  width: 100%;
+  height: 100dvh;
+  overflow: auto;
+  justify-content: safe center;
+  align-items: center;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-4);
+  background:
+    radial-gradient(ellipse at 15% 2%, var(--rail-start), transparent 60%),
+    linear-gradient(158deg, var(--base), var(--side) 60%, var(--rail-end));
+  gap: var(--space-6);
+}
+.signbox {
+  flex: none;
+  width: min(100%, 420px);
+  background: var(--base);
+  border-radius: var(--radius-xl, 20px);
+  box-shadow: 0 14px 54px color-mix(in srgb, var(--select-muted) 13%, transparent);
+  overflow: hidden;
+  border: 1px solid var(--edge);
+}
+.auth-page .landscape {
+  height: 106px;
+}
+.auth-copy {
+  padding: var(--space-8);
+  gap: var(--space-6);
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.auth-brand h1 {
+  font-size: 1.66rem;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  color: var(--strong);
+}
+.auth-brand h1 span {
+  font-size: 1.32rem;
+  margin-inline-start: var(--space-1);
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.signin {
+  height: var(--control-h-lg, 48px);
+  font-size: 1.05rem;
+  margin-top: var(--space-2);
+}
+.login-help,
+.credit {
+  font-size: 0.86rem;
+  color: var(--muted);
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.credit {
+  font-size: 0.8rem;
+}
+.form-error {
+  color: var(--red);
+  background: var(--redbg);
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 8px);
+  overflow-wrap: anywhere;
+}
+.empty-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 9rem;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  color: var(--muted);
+  text-align: center;
+}
+.empty-view > svg {
+  color: var(--accent-ink);
+}
+@media (max-width: 640px) {
+  .auth-copy {
+    padding: var(--space-6);
+  }
+  .auth-page .landscape {
+    height: 84px;
+  }
+}
